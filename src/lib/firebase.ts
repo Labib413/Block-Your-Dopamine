@@ -14,7 +14,10 @@ import {
   Auth
 } from 'firebase/auth';
 import { 
-  getFirestore, 
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc, 
   getDocFromServer, 
   getDoc, 
@@ -31,6 +34,7 @@ import {
   Unsubscribe
 } from 'firebase/firestore';
 import localFirebaseConfig from '../../firebase-applet-config.json';
+import { enqueueOfflineAction, registerQueueExecutor } from '../services/offlineSyncQueue';
 
 const rawProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID || (localFirebaseConfig as any)?.projectId || "byd-block-your-dopamine";
 const rawDatabaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID || (localFirebaseConfig as any)?.firestoreDatabaseId;
@@ -88,10 +92,32 @@ export function clearPersistedAuthBackup() {
 // Initialize or reuse singleton Firebase App
 export const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(resolvedConfig);
 
-// Initialize Firestore Database (handles both custom db name and standard default)
-export const db = resolvedConfig.firestoreDatabaseId && resolvedConfig.firestoreDatabaseId !== '(default)'
-  ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
-  : getFirestore(app);
+// Initialize Firestore Database with multi-tab persistent IndexedDB offline cache
+function initPersistentFirestore() {
+  const dbId =
+    resolvedConfig.firestoreDatabaseId && resolvedConfig.firestoreDatabaseId !== '(default)'
+      ? resolvedConfig.firestoreDatabaseId
+      : undefined;
+
+  if (typeof window !== 'undefined') {
+    try {
+      return initializeFirestore(
+        app,
+        {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
+        dbId
+      );
+    } catch {
+      // Falls back safely if Firestore instance was already initialized (e.g. HMR or strict re-mount)
+    }
+  }
+  return dbId ? getFirestore(app, dbId) : getFirestore(app);
+}
+
+export const db = initPersistentFirestore();
 
 // Standard getAuth(app) configures [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
 // + browserPopupRedirectResolver, ensuring both multi-week IndexedDB persistence and reliable OAuth popup relay
@@ -347,8 +373,36 @@ export async function syncItemToFirestore(userId: string, table: string, data: a
       await setDoc(docRef, { ...data, userId, updatedAt: new Date().toISOString() }, { merge: true });
     }
   } catch (err) {
+    const isOfflineErr =
+      (typeof navigator !== 'undefined' && !navigator.onLine) ||
+      (err instanceof Error && /offline|network|unavailable|fetch/i.test(err.message));
+    if (isOfflineErr) {
+      enqueueOfflineAction({
+        userId,
+        table,
+        operation: type === 'delete' ? 'delete' : 'upsert',
+        payload: data,
+        lastError: err instanceof Error ? err.message : String(err),
+      });
+    }
     console.warn(`[Firestore sync] ${table}:`, err);
   }
+}
+
+// Register durable offline queue replay executor so queued changes auto-sync on reconnect
+if (typeof window !== 'undefined') {
+  registerQueueExecutor(async (item) => {
+    if (item.table === 'depex_state') {
+      await syncDepexStateInFirestore(item.userId, {
+        isActive: Boolean(item.payload.isActive),
+        isTimerLocked: Boolean(item.payload.isTimerLocked),
+        lockedUntil: item.payload.lockedUntil || '',
+        lockedUntilMs: item.payload.lockedUntil ? new Date(item.payload.lockedUntil).getTime() : null,
+      });
+      return;
+    }
+    await syncItemToFirestore(item.userId, item.table, item.payload, item.operation);
+  });
 }
 
 /**

@@ -175,11 +175,11 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 px-8 pb-8 grid grid-cols-12 gap-6 relative z-10 max-w-7xl mx-auto w-full items-center">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8 grid grid-cols-12 gap-4 sm:gap-6 relative z-10 max-w-7xl mx-auto w-full items-stretch">
         
         {/* Left Section: Dr. Jarvis Consultation Card */}
-        <div className="col-span-12 lg:col-span-8">
-          <div className="p-8 rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col relative overflow-hidden group">
+        <div className="col-span-12 lg:col-span-8 min-w-0">
+          <div className="p-5 sm:p-6 lg:p-8 rounded-[28px] sm:rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full relative overflow-hidden group">
             {/* Subtle neon edge glow */}
             <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-[#00E5FF]/30 to-transparent" />
             
@@ -275,8 +275,8 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
         </div>
 
         {/* Right Section: Set Target */}
-        <div className="col-span-12 lg:col-span-4">
-          <div className="p-8 rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col relative overflow-hidden group">
+        <div className="col-span-12 lg:col-span-4 min-w-0">
+          <div className="p-5 sm:p-6 lg:p-8 rounded-[28px] sm:rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full relative overflow-hidden group">
             {/* Subtle neon edge glow */}
             <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-[#00E5FF]/30 to-transparent" />
             
@@ -350,12 +350,12 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
       </div>
 
       {/* Category Switcher (Header for Grid) */}
-      <div className="pt-2 pb-4 px-8 flex justify-center relative z-10 max-w-7xl mx-auto w-full">
+      <div className="pt-2 pb-4 px-4 sm:px-6 lg:px-8 flex justify-center relative z-10 max-w-7xl mx-auto w-full">
         <div className="p-1.5 rounded-[14px] bg-white/[0.03] border border-white/5 backdrop-blur-xl flex items-center gap-2">
           <button
             onClick={() => setActiveCategory('Physical')}
             className={cn(
-              "flex items-center gap-2 px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300",
+              "flex items-center gap-2 px-5 sm:px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300",
               activeCategory === 'Physical' 
                 ? "bg-[#00E5FF] text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]" 
                 : "text-[#00E5FF] border border-[#00E5FF]/30 hover:bg-[#00E5FF]/5"
@@ -367,7 +367,7 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
           <button
             onClick={() => setActiveCategory('Mental')}
             className={cn(
-              "flex items-center gap-2 px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300",
+              "flex items-center gap-2 px-5 sm:px-8 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300",
               activeCategory === 'Mental' 
                 ? "bg-[#00E5FF] text-black shadow-[0_0_20px_rgba(0,229,255,0.4)]" 
                 : "text-[#00E5FF] border border-[#00E5FF]/30 hover:bg-[#00E5FF]/5"
@@ -387,7 +387,7 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-8 pb-6 grid grid-cols-2 auto-rows-[minmax(120px,_auto)] gap-4 relative z-10 max-w-7xl mx-auto w-full"
+            className="px-4 sm:px-6 lg:px-8 pb-6 grid grid-cols-1 md:grid-cols-2 auto-rows-[minmax(120px,_auto)] gap-4 relative z-10 max-w-7xl mx-auto w-full"
           >
             <SleepCard onUpdate={updateSleep} goal={Number(healthTargets.sleep) || 8} currentHours={sleepHours} sessions={sleepSessions} />
             <HydrationCard intake={hydrationIntake} onUpdate={updateHydration} goal={Number(healthTargets.hydration) || 8} />
@@ -403,7 +403,7 @@ export const HealthHub: React.FC<HealthHubProps> = ({ onBack, onNavigate }) => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-8 pb-6 grid grid-cols-2 gap-4 relative z-10 max-w-7xl mx-auto w-full"
+            className="px-4 sm:px-6 lg:px-8 pb-6 grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10 max-w-7xl mx-auto w-full"
           >
             <HealYourselfCard />
             <MoodJournalCard onUpdate={handleMoodUpdate} />

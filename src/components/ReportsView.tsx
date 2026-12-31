@@ -612,17 +612,17 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#090909] text-white">
       {/* Header */}
-      <div className="px-8 md:px-12 pt-10 pb-6 flex items-center justify-between">
-        <div className="flex items-center gap-6">
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 pt-5 sm:pt-8 lg:pt-10 pb-4 sm:pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-6 min-w-0">
           <button 
             onClick={onBack}
-            className="p-2.5 rounded-xl bg-[#121212] border border-white/[0.06] hover:bg-white/[0.04] hover:border-white/10 transition-all shadow-sm shadow-black/50 text-white/60 hover:text-white"
+            className="p-2.5 rounded-xl bg-[#121212] border border-white/[0.06] hover:bg-white/[0.04] hover:border-white/10 transition-all shadow-sm shadow-black/50 text-white/60 hover:text-white shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-sans font-semibold tracking-tight">Focus <span className="text-[#39FF14]">Analytics</span></h1>
-            <p className="text-white/40 text-sm font-medium">Deep dive into your productivity patterns</p>
+          <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-sans font-semibold tracking-tight truncate">Focus <span className="text-[#39FF14]">Analytics</span></h1>
+            <p className="text-white/40 text-xs sm:text-sm font-medium">Deep dive into your productivity patterns</p>
           </div>
         </div>
 
@@ -677,7 +677,7 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
       </div>
     </div>
 
-      <div className="flex-1 overflow-y-auto px-8 md:px-12 pb-12 space-y-6 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 xl:px-12 pb-10 space-y-6 scrollbar-hide">
         {isLoading ? (
           <div className="flex-1 flex items-center justify-center text-white/40 h-64 font-medium text-sm">Loading analytics...</div>
         ) : (
@@ -991,16 +991,16 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
               {/* Health Analytics */}
               <motion.div 
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-                className="bg-[#121212] border border-white/[0.06] rounded-[24px] p-8 relative overflow-hidden shadow-lg shadow-black/20"
+                className="bg-[#121212] border border-white/[0.06] rounded-[24px] p-5 sm:p-6 lg:p-8 relative overflow-hidden shadow-lg shadow-black/20"
               >
-                <div className="flex items-center gap-2.5 mb-8">
+                <div className="flex items-center gap-2.5 mb-6 sm:mb-8">
                   <div className="p-2 rounded-xl bg-red-500/10 border border-red-500/20">
                     <Heart className="w-4 h-4 text-red-400" />
                   </div>
                   <h3 className="text-lg font-sans font-semibold text-white">Health Analytics</h3>
                 </div>
                 
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {[
                     { label: "Avg Steps", value: healthStats.avgSteps.toLocaleString(), unit: "Steps", color: "#39FF14" },
                     { label: "Hydration", value: healthStats.avgHydration, unit: "Water", color: "#3B82F6" },
@@ -1039,17 +1039,17 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
               {/* Academic Analytics */}
               <motion.div 
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-                className="bg-[#121212] border border-white/[0.06] rounded-[24px] p-8 relative overflow-hidden shadow-lg shadow-black/20"
+                className="bg-[#121212] border border-white/[0.06] rounded-[24px] p-5 sm:p-6 lg:p-8 relative overflow-hidden shadow-lg shadow-black/20"
               >
-                <div className="flex items-center gap-2.5 mb-8">
+                <div className="flex items-center gap-2.5 mb-6 sm:mb-8">
                   <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
                     <GraduationCap className="w-4 h-4 text-blue-400" />
                   </div>
                   <h3 className="text-lg font-sans font-semibold text-white">Academic Analytics</h3>
                 </div>
                 
-                <div className="grid grid-cols-3 gap-6 items-center">
-                  <div className="col-span-2 grid grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center">
+                  <div className="sm:col-span-2 grid grid-cols-2 gap-5 sm:gap-8">
                     <div>
                       <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest block mb-2">Courses Completed</span>
                       <div className="flex items-baseline gap-1 mb-3">

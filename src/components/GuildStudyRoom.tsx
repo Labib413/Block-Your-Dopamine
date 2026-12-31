@@ -633,7 +633,7 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
   };
 
   return (
-    <div className="flex-1 overflow-y-auto scrollbar-hide p-6 md:p-8 space-y-8 animate-in fade-in duration-500">
+    <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8 animate-in fade-in duration-500 min-w-0">
       {/* Top Navigation Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-white/[0.06]">
         <div className="flex items-center gap-4">
@@ -1237,115 +1237,10 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
               </div>
             </div>
 
-            {/* Expandable Governance & Settings Panel */}
-            <AnimatePresence>
-              {isSettingsOpen && isMeLeader && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden pt-4 border-t border-white/10"
-                >
-                  <form onSubmit={handleSaveGuildSettings} className="space-y-4 p-4 rounded-2xl bg-black/40 border border-white/10">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                        <SlidersHorizontal className="w-4 h-4 text-[#FFD700]" />
-                        <span>Guild Governance & Joining Policies</span>
-                      </h4>
-                      {settingsSuccessMsg && (
-                        <span className="text-xs font-semibold text-[#39FF14] flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" /> {settingsSuccessMsg}
-                        </span>
-                      )}
-                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-white/60 block mb-1.5 tracking-wider">
-                          Minimum Required User Level to Join
-                        </label>
-                        <div className="relative group">
-                          <select
-                            value={editMinLevel}
-                            onChange={(e) => setEditMinLevel(Number(e.target.value))}
-                            className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#121212] border border-white/20 hover:border-[#FFD700]/50 focus:border-[#FFD700] text-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#FFD700]/30 transition-all appearance-none cursor-pointer shadow-sm shadow-black/50"
-                          >
-                            <option value={1} className="bg-[#141414] text-white py-1">Level 1+ (Open for All Warriors)</option>
-                            <option value={2} className="bg-[#141414] text-white py-1">Level 2+ (Apprentice Rank)</option>
-                            <option value={3} className="bg-[#141414] text-white py-1">Level 3+ (Disciplined Warriors)</option>
-                            <option value={5} className="bg-[#141414] text-white py-1">Level 5+ (Detox Elite Warriors)</option>
-                            <option value={10} className="bg-[#141414] text-white py-1">Level 10+ (Monk Grandmasters Only)</option>
-                          </select>
-                          <ChevronDown className="w-4 h-4 text-white/50 group-hover:text-[#FFD700] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-[10px] uppercase font-bold text-white/40 block mb-1 tracking-wider">
-                          Weekly Squad Focus Goal (Hours)
-                        </label>
-                        <input
-                          type="number"
-                          min={50}
-                          max={1000}
-                          value={editGoalHours}
-                          onChange={(e) => setEditGoalHours(Number(e.target.value))}
-                          className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-white/30 font-mono focus:outline-none focus:border-[#FFD700]/50 transition-colors"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] uppercase font-bold text-white/40 block mb-1 tracking-wider">
-                        Guild Mission Statement & Rules
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={editDesc}
-                        onChange={(e) => setEditDesc(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-[#FFD700]/50 transition-colors resize-none"
-                      />
-                    </div>
-
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        className="px-5 py-2.5 rounded-xl bg-[#FFD700] hover:bg-[#ffdf33] text-black text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(255,215,0,0.25)] flex items-center gap-1.5"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Governance Policies</span>
-                      </button>
-                    </div>
-                  </form>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </GlassCard>
 
-          {/* Underperforming Alert Banner */}
-          {underperformingCount > 0 && canAccessManagement && (
-            <div className="p-4 rounded-2xl bg-amber-500/[0.05] border border-amber-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 animate-pulse" />
-                <div>
-                  <span className="text-xs font-bold text-white block">
-                    {underperformingCount} warrior(s) have logged 0 focus minutes today.
-                  </span>
-                  <span className="text-[11px] text-white/50 block mt-0.5">
-                    Send an instant broadcast nudge or review their participation below.
-                  </span>
-                </div>
-              </div>
 
-              <button
-                onClick={() => handleNudgeUnderperforming(underperformingCount)}
-                className="px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors shrink-0"
-              >
-                <Zap className="w-3.5 h-3.5" />
-                <span>Nudge Inactive Warriors</span>
-              </button>
-            </div>
-          )}
 
           {/* Military Command Structure Hierarchy Bar */}
           <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs">

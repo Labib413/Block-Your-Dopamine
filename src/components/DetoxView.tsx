@@ -268,43 +268,43 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-8 relative">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 relative min-w-0">
       {/* Back Button */}
       <button 
         onClick={onBack}
-        className="absolute top-8 left-8 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all group z-20"
+        className="mb-4 sm:mb-0 sm:absolute sm:top-6 lg:top-8 sm:left-6 lg:left-8 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10 transition-all group z-20"
       >
-        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform shrink-0" />
         <span className="text-xs font-bold uppercase tracking-widest">Dashboard</span>
       </button>
 
       {/* Detox Header */}
-      <div className="flex flex-col items-center mb-12">
-        <div className="flex items-center gap-6 mb-2">
-          <div className="w-14 h-14 bg-neon-green rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(57,255,20,0.4)]">
-            <TrendingUp className="text-black w-8 h-8" strokeWidth={2.5} />
+      <div className="flex flex-col items-center mb-8 sm:mb-12 text-center">
+        <div className="flex items-center gap-3 sm:gap-6 mb-2">
+          <div className="w-11 h-11 sm:w-14 sm:h-14 bg-neon-green rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(57,255,20,0.4)] shrink-0">
+            <TrendingUp className="text-black w-6 h-6 sm:w-8 sm:h-8" strokeWidth={2.5} />
           </div>
           <h1 
-            className="text-6xl font-modern font-bold tracking-tight text-neon-green uppercase italic"
+            className="text-3xl sm:text-5xl lg:text-6xl font-modern font-bold tracking-tight text-neon-green uppercase italic"
           >
             Detox
           </h1>
         </div>
-        <p className="text-white/20 text-[10px] font-bold uppercase tracking-[0.5em]">
+        <p className="text-white/30 text-[10px] font-bold uppercase tracking-[0.35em] sm:tracking-[0.5em]">
           {activeSubjectName ? `Focusing on ${activeSubjectName}` : "Concentration Mode"}
         </p>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex justify-center gap-4 mb-12">
+      <div className="flex justify-center gap-2.5 sm:gap-4 mb-8 sm:mb-12">
         {["Overview", "Set Focus"].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab as any)}
             className={cn(
-              "px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-500 border",
+              "px-5 sm:px-8 py-2.5 sm:py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-500 border whitespace-nowrap",
               activeTab === tab 
-                ? "bg-neon-green text-black border-neon-green shadow-[0_0_20px_rgba(57,255,20,0.5)] scale-105" 
+                ? "bg-neon-green text-black border-neon-green shadow-[0_0_20px_rgba(57,255,20,0.5)] sm:scale-105" 
                 : "bg-white/5 text-white/40 border-white/10 hover:bg-white/10 hover:text-white hover:border-white/20"
             )}
           >
@@ -322,44 +322,44 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
             exit={{ opacity: 0, x: 20 }}
             className="space-y-8"
           >
-            <div className="grid grid-cols-12 gap-8">
-              <GlassCard className="col-span-6 p-8">
-                <div className="flex items-center gap-4 mb-8">
-                  <div className="p-3 rounded-2xl bg-neon-green/10">
-                    <TrendingUp className="w-8 h-8 text-neon-green" />
+            <div className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
+              <GlassCard className="col-span-12 xl:col-span-6 p-5 sm:p-6 lg:p-8 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                  <div className="p-2.5 sm:p-3 rounded-2xl bg-neon-green/10 shrink-0">
+                    <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-neon-green" />
                   </div>
-                  <div>
-                    <h2 className="text-3xl font-sans font-bold">Detox Status</h2>
-                    <p className="text-white/40">Monitor your digital consumption and focus health.</p>
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-sans font-bold">Detox Status</h2>
+                    <p className="text-xs sm:text-sm text-white/40">Monitor your digital consumption and focus health.</p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                  <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
-                    <div className="text-xs font-bold text-white/40 uppercase tracking-widest mb-2">Detox Score</div>
-                    <div className="text-3xl 2xl:text-4xl font-sans font-bold text-neon-green">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+                  <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 min-w-0">
+                    <div className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2">Detox Score</div>
+                    <div className="text-2xl sm:text-3xl font-sans font-bold text-neon-green tabular-nums">
                       {contextDetoxPercent}%
                     </div>
                   </div>
-                  <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
-                    <div className="text-xs font-bold text-white/40 uppercase tracking-widest mb-2">Net Focus Time</div>
-                    <div className="text-3xl 2xl:text-4xl font-mono font-bold text-white tabular-nums">{formatTime(contextTotalNetFocusTime)}</div>
+                  <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 min-w-0">
+                    <div className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2">Net Focus Time</div>
+                    <div className="text-2xl sm:text-3xl font-mono font-bold text-white tabular-nums truncate">{formatTime(contextTotalNetFocusTime)}</div>
                   </div>
-                  <div className="p-6 rounded-2xl bg-white/5 border border-white/10">
-                    <div className="text-xs font-bold text-white/40 uppercase tracking-widest mb-2">Total Focus</div>
-                    <div className="text-3xl 2xl:text-4xl font-mono font-bold text-white tabular-nums">{formatTime(contextDailyTotalFocusTime)}</div>
+                  <div className="p-4 sm:p-6 rounded-2xl bg-white/5 border border-white/10 min-w-0">
+                    <div className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2">Total Focus</div>
+                    <div className="text-2xl sm:text-3xl font-mono font-bold text-white tabular-nums truncate">{formatTime(contextDailyTotalFocusTime)}</div>
                   </div>
                 </div>
               </GlassCard>
 
-              <GlassCard className="col-span-6 p-8 relative overflow-hidden">
+              <GlassCard className="col-span-12 xl:col-span-6 p-5 sm:p-6 lg:p-8 relative overflow-hidden min-w-0">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-neon-green/5 blur-3xl rounded-full pointer-events-none" />
-                <div className="grid grid-cols-2 gap-8 h-full relative z-10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 h-full relative z-10">
                   {/* Daily Goal Progress */}
-                  <div className="flex flex-col justify-center items-center text-center border-r border-white/10 pr-8">
-                    <div className="w-32 h-32 flex items-center justify-center mb-6 relative">
+                  <div className="flex flex-col justify-center items-center text-center border-b sm:border-b-0 sm:border-r border-white/10 pb-6 sm:pb-0 sm:pr-8">
+                    <div className="w-32 h-32 aspect-square flex items-center justify-center mb-5 sm:mb-6 relative shrink-0">
                       {/* SVG Circular Progress Bar */}
-                      <svg className="w-full h-full transform -rotate-90">
+                      <svg viewBox="0 0 128 128" preserveAspectRatio="xMidYMid meet" className="w-full h-full transform -rotate-90">
                         <circle
                           cx="64"
                           cy="64"
@@ -383,13 +383,11 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <div className="flex items-baseline justify-center">
-                          <>
-                            <span className="text-3xl font-sans font-bold text-white">
-                              {goalPercentage.toFixed(1)}
-                            </span>
-                            <span className="text-3xl font-bold text-white ml-0.5">%</span>
-                          </>
+                        <div className="flex items-baseline justify-center tabular-nums">
+                          <span className="text-2xl sm:text-3xl font-sans font-bold text-white">
+                            {goalPercentage.toFixed(1)}
+                          </span>
+                          <span className="text-xl sm:text-2xl font-bold text-white ml-0.5">%</span>
                         </div>
                       </div>
                     </div>
@@ -400,7 +398,7 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
                   </div>
 
                   {/* Set Your Goal */}
-                  <div className="flex flex-col justify-center items-center text-center pl-4">
+                  <div className="flex flex-col justify-center items-center text-center sm:pl-4">
                     <h3 className="text-xl font-sans font-bold mb-6 text-neon-green">Set Your Goal</h3>
                     <div className="flex flex-col gap-4 w-full max-w-[150px]">
                       <div className="flex flex-col gap-2 text-left">
@@ -438,24 +436,24 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="grid grid-cols-12 gap-8"
+            className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8"
           >
             {/* Left Column: Timer & Sound */}
-            <div className="col-span-7 space-y-8">
-              <div className="h-[350px] flex flex-col">
+            <div className="col-span-12 lg:col-span-7 space-y-6 lg:space-y-8 min-w-0">
+              <div className="min-h-[340px] flex flex-col">
                 <div className="flex items-center gap-3 mb-4">
-                  <Clock className="w-5 h-5 text-neon-green" />
-                  <h2 className="text-xl font-sans font-bold text-neon-green uppercase italic tracking-tighter">Setup Focus Session</h2>
+                  <Clock className="w-5 h-5 text-neon-green shrink-0" />
+                  <h2 className="text-lg sm:text-xl font-sans font-bold text-neon-green uppercase italic tracking-tighter">Setup Focus Session</h2>
                 </div>
 
-                <GlassCard className="flex-1 p-3 text-center bg-white/10 border-white/20 shadow-[0_0_20px_rgba(57,255,20,0.05)] relative overflow-hidden group flex flex-col justify-center">
+                <GlassCard className="flex-1 p-5 sm:p-6 text-center bg-white/10 border-white/20 shadow-[0_0_20px_rgba(57,255,20,0.05)] relative overflow-hidden group flex flex-col justify-center">
                 <div className="relative z-10 flex flex-col items-center">
                   <div className="text-[8px] font-bold text-white/40 uppercase tracking-[0.3em] mb-2">Session Duration</div>
                   
-                  <div className="relative mb-8">
+                  <div className="relative mb-6 sm:mb-8">
                     {/* Glowing Neon Green Progress Circle */}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <svg className="w-48 h-48 transform -rotate-90">
+                      <svg viewBox="0 0 192 192" preserveAspectRatio="xMidYMid meet" className="w-44 h-44 sm:w-48 sm:h-48 aspect-square transform -rotate-90">
                         <circle
                           cx="96"
                           cy="96"
@@ -481,7 +479,7 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
                     </div>
                     
                     {/* Time Input Centered in Circle */}
-                    <div className="relative flex flex-col items-center justify-center w-48 h-48">
+                    <div className="relative flex flex-col items-center justify-center w-44 h-44 sm:w-48 sm:h-48 aspect-square">
                       <div className="relative group/input">
                         <input 
                           type="text"
@@ -516,13 +514,13 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
               </GlassCard>
             </div>
 
-            <GlassCard className="p-8">
-              <div className="flex items-center gap-2 mb-6">
-                <Music className="w-5 h-5 text-neon-green" />
-                <h3 className="text-lg font-sans font-bold">Focus Sound Selector</h3>
+            <GlassCard className="p-5 sm:p-6 lg:p-8">
+              <div className="flex items-center gap-2 mb-5 sm:mb-6">
+                <Music className="w-5 h-5 text-neon-green shrink-0" />
+                <h3 className="text-base sm:text-lg font-sans font-bold">Focus Sound Selector</h3>
               </div>
                 
-                <div className="grid grid-cols-4 gap-4 mb-8">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
                   {[
                     { name: "White Noise", icon: Wind },
                     { name: "Rain", icon: CloudRain },
@@ -566,8 +564,8 @@ export function DetoxView({ onBack, initialTab = "Overview" }: { onBack: () => v
             </div>
 
             {/* Right Column: Resources */}
-            <div className="col-span-5 space-y-8">
-              <div className="h-[350px] flex flex-col">
+            <div className="col-span-12 lg:col-span-5 space-y-6 lg:space-y-8 min-w-0">
+              <div className="min-h-[260px] lg:h-[350px] flex flex-col">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-sans font-bold">Study Resources</h3>
                   <span className="text-xs font-bold text-white/40 uppercase tracking-widest">{allResources.length} Added</span>

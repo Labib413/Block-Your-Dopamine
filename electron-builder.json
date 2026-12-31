@@ -1,0 +1,34 @@
+{
+  "appId": "com.byd.blockyourdopamine",
+  "productName": "BYD",
+  "copyright": "BYD - Block Your Dopamine",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "public/icons/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "public/icons/icon-512.png",
+    "requestedExecutionLevel": "requireAdministrator"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "BYD"
+  },
+  "extraMetadata": {
+    "main": "electron/main.cjs"
+  }
+}

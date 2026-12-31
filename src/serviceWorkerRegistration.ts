@@ -1,39 +1,45 @@
-// Service Worker Registration for PWA support
+// Service Worker Registration powered by vite-plugin-pwa (Workbox)
+import { registerSW } from 'virtual:pwa-register';
+
+let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
 
 export function registerServiceWorker() {
-  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      // In development / preview, register sw.js safely
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then((registration) => {
-          console.log('[PWA] Service Worker registered with scope:', registration.scope);
-          registration.update().catch(() => {});
-          
-          // Check for service worker updates
-          registration.onupdatefound = () => {
-            const installingWorker = registration.installing;
-            if (installingWorker == null) return;
-            installingWorker.onstatechange = () => {
-              if (installingWorker.state === 'installed') {
-                if (navigator.serviceWorker.controller) {
-                  console.log('[PWA] New content available; please refresh.');
-                } else {
-                  console.log('[PWA] Content is cached for offline use.');
-                }
-              }
-            };
-          };
-        })
-        .catch((error) => {
-          console.warn('[PWA] Service Worker registration failed:', error);
-        });
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+  // In dev preview, clean up any previously registered dev-sw.js to avoid stale module/HMR caches
+  if (import.meta.env.DEV) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister().catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return;
+  }
+
+  try {
+    updateSW = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        console.log('[PWA] New version ready; auto-updating on next navigation.');
+        updateSW?.(false).catch(() => {});
+      },
+      onOfflineReady() {
+        console.log('[PWA] BYD is cached and ready for offline use.');
+      },
+      onRegisterError(error) {
+        console.warn('[PWA] Service Worker registration error:', error);
+      },
     });
+  } catch (err) {
+    console.warn('[PWA] Failed to initialize service worker:', err);
   }
 }
 
 export function unregisterServiceWorker() {
-  if ('serviceWorker' in navigator) {
+  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     navigator.serviceWorker.ready
       .then((registration) => {
         registration.unregister();

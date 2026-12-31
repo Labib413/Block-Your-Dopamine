@@ -15,13 +15,26 @@
 }
 
 @layer base {
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-[#050505] text-white font-sans antialiased selection:bg-neon-green/30;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     background-image: 
       radial-gradient(circle at 20% 20%, rgba(57, 255, 20, 0.05) 0%, transparent 40%),
       radial-gradient(circle at 80% 80%, rgba(57, 255, 20, 0.03) 0%, transparent 40%);
     background-attachment: fixed;
   }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .glass-card {

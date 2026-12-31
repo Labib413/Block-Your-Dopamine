@@ -419,7 +419,7 @@ export function PersonalPanel({ onShowBadges }: { onShowBadges?: () => void }) {
   const isSynced = lastResetDate === new Date().toISOString().split('T')[0];
 
   return (
-    <div className="w-full min-h-full bg-[#050505] text-white font-sans flex flex-col items-center relative overflow-y-auto p-6 md:p-8 pb-16">
+    <div className="w-full min-h-full bg-[#050505] text-white font-sans flex flex-col items-center relative overflow-y-auto p-4 sm:p-6 md:p-8 pb-16 min-w-0">
       {/* Background Ambient Glows for Neon Effect */}
       <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[#00ff66]/10 blur-[130px] rounded-full pointer-events-none animate-pulse" />
       <div className="absolute bottom-[10%] right-[-5%] w-[35%] h-[35%] bg-[#00ff66]/5 blur-[100px] rounded-full pointer-events-none" />

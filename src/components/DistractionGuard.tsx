@@ -15,7 +15,10 @@ import {
   CheckCircle2,
   ExternalLink,
   Radio,
-  ChevronDown
+  ChevronDown,
+  Smartphone,
+  Laptop,
+  Download
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { GlassCard } from "./GlassCard";
@@ -36,13 +39,26 @@ import {
 } from "../firebase";
 import { writeBatch } from "firebase/firestore";
 import { logDistractionEventInFirestore, syncDepexStateInFirestore } from "../lib/firebase";
+import {
+  ANDROID_APP_PRESETS,
+  BlockTargetType,
+  PresetBlockApp,
+  WINDOWS_APP_PRESETS,
+  getPlatformCapabilities,
+  pushRulesToNativeBlocker,
+} from "../services/platformBridge";
+import { usePWAInstall } from "../hooks/usePWAInstall";
+import { PWAInstallModal } from "./PWAInstallModal";
 
 export interface BlockedTargetDoc {
   id: string;
   docIds: string[];
   userId: string;
   targetName: string;
-  type: string;
+  displayLabel?: string;
+  nativeIdentifier?: string;
+  type: BlockTargetType | string;
+  platformScope?: string[];
   lockedUntil: string;
   isActive: boolean;
   depexLocked?: boolean;
@@ -103,6 +119,8 @@ export function DistractionGuard() {
   const [authChecked, setAuthChecked] = useState<boolean>(() => Boolean(auth.currentUser));
 
   // Form State
+  const [platformTab, setPlatformTab] = useState<"all" | BlockTargetType>("all");
+  const [addTargetType, setAddTargetType] = useState<BlockTargetType>("website");
   const [domainInput, setDomainInput] = useState("");
   const [durationInput, setDurationInput] = useState<string>("30");
   const [selectedDuration, setSelectedDuration] = useState<number>(30);
@@ -110,6 +128,8 @@ export function DistractionGuard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { hasNativePrompt, triggerInstall, showModal: showAppsHub, setShowModal: setShowAppsHub } = usePWAInstall();
+  const capabilities = useMemo(() => getPlatformCapabilities(), []);
 
   // Realtime Per-User Saved & Blocked Targets from "/users/{uid}/blocked_targets"
   const [blockedTargets, setBlockedTargets] = useState<BlockedTargetDoc[]>([]);
@@ -119,9 +139,23 @@ export function DistractionGuard() {
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
   const syncedExtFingerprintsRef = useRef<Map<string, string>>(new Map());
 
-  // Clean sanitized preview of current input (supports single or comma-separated domains)
-  const parsedInputDomains = useMemo(() => parseDomainsFromInput(domainInput), [domainInput]);
+  // Clean sanitized preview of current input (domains for website, package/exe IDs for native apps)
+  const parsedInputDomains = useMemo(
+    () =>
+      addTargetType === "website"
+        ? parseDomainsFromInput(domainInput)
+        : domainInput
+            .split(/[,;]+/)
+            .map((s) => s.trim())
+            .filter(Boolean),
+    [domainInput, addTargetType]
+  );
   const cleanPreview = parsedInputDomains[0] || "";
+
+  const visibleTargets = useMemo(() => {
+    if (platformTab === "all") return blockedTargets;
+    return blockedTargets.filter((t) => (t.type || "website") === platformTab);
+  }, [blockedTargets, platformTab]);
 
   // Sync Firebase Auth UID directly from Firebase SDK
   useEffect(() => {
@@ -205,7 +239,11 @@ export function DistractionGuard() {
           // Strict ownership guard: ignore any document that belongs to a different userId
           if (data.userId && data.userId !== ownerUid) return;
 
-          const normalizedName = sanitizeDomain(data.targetName || "");
+          const targetType = (data.type || "website") as BlockTargetType;
+          const normalizedName =
+            targetType === "website"
+              ? sanitizeDomain(data.targetName || "")
+              : String(data.targetName || "").trim();
           if (!normalizedName) return;
 
           const candidateLockedUntil = data.lockedUntil || "";
@@ -222,7 +260,10 @@ export function DistractionGuard() {
               docIds: [docSnap.id],
               userId: ownerUid,
               targetName: normalizedName,
-              type: data.type || "website",
+              displayLabel: typeof data.displayLabel === "string" ? data.displayLabel : undefined,
+              nativeIdentifier: typeof data.nativeIdentifier === "string" ? data.nativeIdentifier : undefined,
+              type: targetType,
+              platformScope: Array.isArray(data.platformScope) ? data.platformScope : undefined,
               lockedUntil: candidateLockedUntil,
               isActive: candidateActive,
               depexLocked: candidateDepexLocked,
@@ -287,7 +328,10 @@ export function DistractionGuard() {
               reconBatch.set(extRef, {
                 userId: ownerUid,
                 targetName: item.targetName,
+                ...(item.displayLabel ? { displayLabel: item.displayLabel } : {}),
+                ...(item.nativeIdentifier ? { nativeIdentifier: item.nativeIdentifier } : {}),
                 type: item.type || "website",
+                ...(item.platformScope ? { platformScope: item.platformScope } : {}),
                 lockedUntil: item.lockedUntil,
                 lockedUntilTs: item.depexLocked ? Timestamp.fromMillis(expiry) : null,
                 duration: Math.max(1, Math.ceil((expiry - now) / (60 * 1000))),
@@ -428,6 +472,25 @@ export function DistractionGuard() {
         },
         "*"
       );
+
+      // Push live rules to Capacitor (Android) or Electron (Windows) native enforcement bridge
+      pushRulesToNativeBlocker({
+        userId: ownerUid,
+        depexActive: Boolean(depexMode),
+        depexLockedUntilMs: isDepexTimerLocked ? effectiveDepexLockMs : 0,
+        rules: blockedTargets
+          .filter((t) => t.isActive && getRemainingMinutes(t.lockedUntil) > 0)
+          .map((t) => ({
+            userId: ownerUid || "",
+            targetName: t.targetName,
+            type: (t.type === "android_app" || t.type === "windows_app" ? t.type : "website") as BlockTargetType,
+            nativeIdentifier: t.nativeIdentifier || t.targetName,
+            platformScope: t.platformScope,
+            lockedUntil: t.lockedUntil,
+            isActive: true,
+            depexLocked: Boolean(t.depexLocked || isDepexTimerLocked),
+          })),
+      }).catch(() => {});
     } catch {}
   }, [ownerUid, depexMode, isDepexTimerLocked, effectiveDepexLockMs, blockedTargets, currentTime]);
 
@@ -442,7 +505,54 @@ export function DistractionGuard() {
     return currentAuthUid;
   };
 
-  // Save one or more domains into the current user's private Blocked Targets list
+  // Quick-add preset native app (Android package or Windows .exe)
+  const handleAddPresetApp = async (preset: PresetBlockApp) => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    const activeOwnerUid = requireAuthenticatedOwner();
+    if (!activeOwnerUid) return;
+
+    const alreadySaved = blockedTargets.some((t) => t.targetName === preset.identifier);
+    if (alreadySaved) {
+      setSuccessMessage(`${preset.name} is already in your Blocked Targets.`);
+      return;
+    }
+
+    setIsSavingLink(true);
+    try {
+      const batch = writeBatch(db);
+      const nowIso = new Date().toISOString();
+      const scope =
+        preset.targetType === "android_app"
+          ? ["android"]
+          : preset.targetType === "windows_app"
+            ? ["windows"]
+            : ["web", "extension", "android", "windows"];
+
+      batch.set(doc(db, "users", activeOwnerUid, "blocked_targets", getTargetDocId(preset.identifier)), {
+        userId: activeOwnerUid,
+        targetName: preset.identifier,
+        displayLabel: preset.name,
+        nativeIdentifier: preset.identifier,
+        type: preset.targetType,
+        platformScope: scope,
+        lockedUntil: "",
+        duration: 0,
+        isActive: false,
+        createdAt: nowIso,
+      });
+
+      await batch.commit();
+      setSuccessMessage(`Added ${preset.name} (${preset.identifier}) to Blocked Targets.`);
+    } catch (err: any) {
+      console.error("[DistractionGuard] Preset add error:", err);
+      setErrorMessage(err?.message || "Failed to add preset app.");
+    } finally {
+      setIsSavingLink(false);
+    }
+  };
+
+  // Save one or more domains or native app IDs into the current user's private Blocked Targets list
   const handleSaveTarget = async (e?: React.FormEvent | React.MouseEvent) => {
     e?.preventDefault();
     setErrorMessage(null);
@@ -452,20 +562,40 @@ export function DistractionGuard() {
     if (!activeOwnerUid) return;
 
     if (parsedInputDomains.length === 0) {
-      setErrorMessage("Enter a link to save (e.g. facebook.com, instagram.com).");
+      setErrorMessage(
+        addTargetType === "website"
+          ? "Enter a link to save (e.g. facebook.com, instagram.com)."
+          : addTargetType === "android_app"
+            ? "Enter an Android package name (e.g. com.instagram.android)."
+            : "Enter a Windows executable name (e.g. Discord.exe)."
+      );
       return;
     }
 
-    const invalidDomain = parsedInputDomains.find((d) => !d.includes(".") || d.length < 4);
-    if (invalidDomain) {
-      setErrorMessage(`Invalid domain "${invalidDomain}". Use format like facebook.com.`);
-      return;
+    if (addTargetType === "website") {
+      const invalidDomain = parsedInputDomains.find((d) => !d.includes(".") || d.length < 4);
+      if (invalidDomain) {
+        setErrorMessage(`Invalid domain "${invalidDomain}". Use format like facebook.com.`);
+        return;
+      }
+    } else if (addTargetType === "windows_app") {
+      const invalidExe = parsedInputDomains.find((d) => !/\.exe$/i.test(d));
+      if (invalidExe) {
+        setErrorMessage(`Use Windows process format ending in .exe (e.g. Discord.exe).`);
+        return;
+      }
+    } else if (addTargetType === "android_app") {
+      const invalidPkg = parsedInputDomains.find((d) => !d.includes(".") || d.length < 5);
+      if (invalidPkg) {
+        setErrorMessage(`Use Android package format like com.instagram.android.`);
+        return;
+      }
     }
 
     const existingSet = new Set(blockedTargets.map((t) => t.targetName));
-    const newDomains = parsedInputDomains.filter((d) => !existingSet.has(d));
+    const newTargets = parsedInputDomains.filter((d) => !existingSet.has(d));
 
-    if (newDomains.length === 0) {
+    if (newTargets.length === 0) {
       setDomainInput("");
       setSuccessMessage("Already saved in your Blocked Targets.");
       return;
@@ -475,13 +605,21 @@ export function DistractionGuard() {
     try {
       const batch = writeBatch(db);
       const nowIso = new Date().toISOString();
+      const platformScope =
+        addTargetType === "android_app"
+          ? ["android"]
+          : addTargetType === "windows_app"
+            ? ["windows"]
+            : ["web", "extension", "android", "windows"];
 
-      newDomains.forEach((domain) => {
-        const docRef = doc(db, "users", activeOwnerUid, "blocked_targets", getTargetDocId(domain));
+      newTargets.forEach((targetVal) => {
+        const docRef = doc(db, "users", activeOwnerUid, "blocked_targets", getTargetDocId(targetVal));
         batch.set(docRef, {
           userId: activeOwnerUid,
-          targetName: domain,
-          type: "website",
+          targetName: targetVal,
+          nativeIdentifier: targetVal,
+          type: addTargetType,
+          platformScope,
           lockedUntil: "",
           duration: 0,
           isActive: false,
@@ -492,13 +630,13 @@ export function DistractionGuard() {
       await batch.commit();
       setDomainInput("");
       setSuccessMessage(
-        newDomains.length === 1
-          ? `Saved ${newDomains[0]} to your Blocked Targets`
-          : `Saved ${newDomains.length} links to your Blocked Targets`
+        newTargets.length === 1
+          ? `Saved ${newTargets[0]} to your Blocked Targets`
+          : `Saved ${newTargets.length} targets to your Blocked Targets`
       );
     } catch (err: any) {
-      console.error("[DistractionGuard] Save link error:", err);
-      setErrorMessage(err?.message || "Failed to save link to your account.");
+      console.error("[DistractionGuard] Save target error:", err);
+      setErrorMessage(err?.message || "Failed to save target to your account.");
     } finally {
       setIsSavingLink(false);
     }
@@ -576,10 +714,22 @@ export function DistractionGuard() {
         const targetLockedUntil = new Date(targetExpiryMs).toISOString();
         const isDepexProtected = Boolean(depexMode || (existingTargetMs > nowMs));
 
+        const resolvedType = (existing?.type || addTargetType || "website") as BlockTargetType;
+        const resolvedScope =
+          existing?.platformScope ||
+          (resolvedType === "android_app"
+            ? ["android"]
+            : resolvedType === "windows_app"
+              ? ["windows"]
+              : ["web", "extension", "android", "windows"]);
+
         const lockPayload = {
           userId: activeOwnerUid,
           targetName: domain,
-          type: "website",
+          ...(existing?.displayLabel ? { displayLabel: existing.displayLabel } : {}),
+          nativeIdentifier: existing?.nativeIdentifier || domain,
+          type: resolvedType,
+          platformScope: resolvedScope,
           lockedUntil: targetLockedUntil,
           lockedUntilTs: isDepexProtected ? Timestamp.fromMillis(targetExpiryMs) : null,
           duration: Math.max(minutes, Math.ceil((targetExpiryMs - nowMs) / (60 * 1000))),
@@ -781,7 +931,7 @@ export function DistractionGuard() {
   return (
     <GlassCard 
       className={cn(
-        "col-span-12 lg:col-span-4 border-gray-800 bg-[#121417]/80 backdrop-blur-xl rounded-2xl p-6 relative overflow-visible transition-all duration-500 h-full flex flex-col",
+        "col-span-12 xl:col-span-4 border-gray-800 bg-[#121417]/80 backdrop-blur-xl rounded-2xl p-4 sm:p-6 relative overflow-visible transition-all duration-500 h-full flex flex-col min-w-0",
         depexMode && "ring-1 ring-red-500/80 shadow-[0_0_40px_rgba(239,68,68,0.25)] border-red-500/40"
       )}
       hoverEffect={false}
@@ -804,10 +954,17 @@ export function DistractionGuard() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[9px] font-mono font-bold text-red-500/80 uppercase tracking-[0.2em] truncate">
-                CHROME EXTENSION SYNC
+              <span className="text-[10px] font-medium text-white/45 truncate">
+                {capabilities.label} · Synced
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" title="Realtime Firestore Live" />
+              <button
+                type="button"
+                onClick={() => setShowAppsHub(true)}
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#39FF14] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                Apps
+              </button>
             </div>
             <h3 className="text-lg font-sans font-bold text-white tracking-tight truncate">Distraction Guard</h3>
           </div>
@@ -932,13 +1089,82 @@ export function DistractionGuard() {
       {/* Save Target Links + Global Timer Engage Guard Form */}
       <form onSubmit={handleEngageGuard} className="space-y-3 mb-5">
         <div className="space-y-2">
-          {/* Save Domain Input + Save Button */}
+          {/* Target Type Selector: Website / Android App / Windows App */}
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-black/50 border border-white/[0.06]">
+            {(
+              [
+                { id: "website", label: "Website", icon: Globe },
+                { id: "android_app", label: "Android App", icon: Smartphone },
+                { id: "windows_app", label: "Windows App", icon: Laptop },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setAddTargetType(id);
+                  setDomainInput("");
+                }}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                  addTargetType === id
+                    ? "bg-white/15 text-white"
+                    : "text-white/45 hover:text-white/80 hover:bg-white/[0.04]"
+                )}
+              >
+                <Icon className="w-3 h-3 shrink-0" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Preset Quick-Add Chips for Android / Windows Apps */}
+          {addTargetType !== "website" && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <span className="text-[10px] text-white/35 mr-0.5">Quick add:</span>
+              {(addTargetType === "android_app" ? ANDROID_APP_PRESETS : WINDOWS_APP_PRESETS)
+                .slice(0, 6)
+                .map((preset) => {
+                  const isAdded = blockedTargets.some((t) => t.targetName === preset.identifier);
+                  return (
+                    <button
+                      key={preset.identifier}
+                      type="button"
+                      disabled={isAdded || isSavingLink}
+                      onClick={() => handleAddPresetApp(preset)}
+                      className={cn(
+                        "px-2 py-1 rounded-md text-[10px] font-medium border transition-colors cursor-pointer disabled:cursor-default",
+                        isAdded
+                          ? "bg-[#39FF14]/10 border-[#39FF14]/25 text-[#39FF14]/80"
+                          : "bg-white/[0.04] border-white/10 text-white/70 hover:text-white hover:bg-white/10"
+                      )}
+                    >
+                      {isAdded ? `${preset.name} ✓` : `+ ${preset.name}`}
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+
+          {/* Save Target Input + Save Button */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              {addTargetType === "android_app" ? (
+                <Smartphone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              ) : addTargetType === "windows_app" ? (
+                <Laptop className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              ) : (
+                <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              )}
               <input
                 type="text"
-                placeholder="Save link (e.g. facebook.com)"
+                placeholder={
+                  addTargetType === "android_app"
+                    ? "Package ID (e.g. com.instagram.android)"
+                    : addTargetType === "windows_app"
+                      ? "Process name (e.g. Discord.exe)"
+                      : "Save link (e.g. facebook.com)"
+                }
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -1060,19 +1286,37 @@ export function DistractionGuard() {
 
       {/* Blocked Targets Saved Links List */}
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/5">
-          <div className="flex items-center gap-2">
-            <Radio className={cn("w-3 h-3", activeLockedCount > 0 ? "text-red-500 animate-pulse" : "text-white/30")} />
-            <span className="text-[10px] font-mono font-bold text-white/50 uppercase tracking-wider">
-              BLOCKED TARGETS ({blockedTargets.length})
-            </span>
+        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/5 flex-wrap">
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: "all", label: `All (${blockedTargets.length})` },
+                { id: "website", label: "Web" },
+                { id: "android_app", label: "Android" },
+                { id: "windows_app", label: "Windows" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPlatformTab(tab.id)}
+                className={cn(
+                  "px-2 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer",
+                  platformTab === tab.id
+                    ? "bg-white/10 text-white"
+                    : "text-white/40 hover:text-white/75"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
           {activeLockedCount > 0 ? (
-            <span className="text-[9px] font-mono font-bold text-red-400 bg-red-500/15 border border-red-500/30 px-2 py-0.5 rounded-full">
-              {activeLockedCount} LOCKED
+            <span className="text-[10px] font-mono font-bold tabular-nums text-red-400">
+              {activeLockedCount} locked
             </span>
           ) : (
-            <span className="text-[9px] font-mono text-white/30">
+            <span className="text-[10px] text-white/35">
               {!user ? "Sign in required" : blockedTargets.length > 0 ? "Ready to lock" : "Private targets"}
             </span>
           )}
@@ -1103,10 +1347,23 @@ export function DistractionGuard() {
                 Save links like facebook.com or instagram.com once, then click Engage Guard anytime to lock all together.
               </p>
             </div>
+          ) : visibleTargets.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center py-8 border border-dashed border-white/5 rounded-xl opacity-50 text-center px-4">
+              <ShieldCheck className="w-7 h-7 mb-2 text-white/40" />
+              <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">
+                No Matching Targets
+              </p>
+              <p className="text-[10px] text-white/40 mt-1">
+                Switch filter or add a website, Android package, or Windows executable above.
+              </p>
+            </div>
           ) : (
-            blockedTargets.map((target) => {
+            visibleTargets.map((target) => {
               const remaining = getRemainingMinutes(target.lockedUntil);
               const isLocked = target.isActive && remaining > 0;
+              const isAndroid = target.type === "android_app";
+              const isWindows = target.type === "windows_app";
+              const platformLabel = isAndroid ? "Android" : isWindows ? "Windows" : "Website";
 
               return (
                 <div 
@@ -1118,7 +1375,7 @@ export function DistractionGuard() {
                       : "bg-white/[0.03] border-white/[0.08] hover:border-white/15 hover:bg-white/[0.05]"
                   )}
                 >
-                  {/* Left info: Icon & Saved Domain */}
+                  {/* Left info: Icon & Saved Target */}
                   <div className="flex items-center gap-2.5 overflow-hidden flex-1 mr-2">
                     <div className={cn(
                       "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all",
@@ -1126,29 +1383,40 @@ export function DistractionGuard() {
                         ? "bg-red-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.5)]"
                         : "bg-white/5 border border-white/10 text-white/50"
                     )}>
-                      {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+                      {isLocked ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : isAndroid ? (
+                        <Smartphone className="w-3.5 h-3.5" />
+                      ) : isWindows ? (
+                        <Laptop className="w-3.5 h-3.5" />
+                      ) : (
+                        <Globe className="w-3.5 h-3.5" />
+                      )}
                     </div>
                     
                     <div className="overflow-hidden min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-mono font-bold text-white truncate">
-                          {target.targetName}
+                          {target.displayLabel || target.targetName}
                         </span>
+                      </div>
+                      <div className="text-[10px] font-mono text-white/40 truncate flex items-center gap-1.5 mt-0.5 tabular-nums">
+                        <span>{platformLabel}</span>
+                        {target.displayLabel && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">{target.targetName}</span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
                         {isLocked ? (
-                          <span className="text-[9px] font-black text-red-400 bg-red-500/20 px-1.5 py-0.5 rounded-full flex-shrink-0 animate-pulse">
-                            {remaining}m LEFT
+                          <span className="text-red-400 font-semibold">
+                            {remaining}m left (until {new Date(target.lockedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
                           </span>
                         ) : (
-                          <span className="text-[8px] font-mono uppercase tracking-wider text-white/35 bg-white/5 px-1.5 py-0.5 rounded-full flex-shrink-0">
-                            Saved
-                          </span>
+                          <span>Saved</span>
                         )}
                       </div>
-                      {isLocked && (
-                        <div className="text-[9px] font-mono text-red-300/60 truncate flex items-center gap-1.5 mt-0.5">
-                          <span>Locked until {new Date(target.lockedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        </div>
-                      )}
                     </div>
                   </div>
                   
@@ -1345,6 +1613,12 @@ export function DistractionGuard() {
         </AnimatePresence>,
         document.body
       )}
+      <PWAInstallModal
+        isOpen={showAppsHub}
+        onClose={() => setShowAppsHub(false)}
+        hasNativePrompt={hasNativePrompt}
+        onNativeInstall={() => triggerInstall()}
+      />
     </GlassCard>
   );
 }

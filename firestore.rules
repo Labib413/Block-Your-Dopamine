@@ -22,10 +22,30 @@ service cloud.firestore {
 
     function isValidBlockedTarget(data, expectedUserId) {
       return data.keys().hasAll(['userId', 'targetName', 'type', 'lockedUntil', 'isActive', 'createdAt']) &&
-        data.keys().hasOnly(['userId', 'targetName', 'type', 'lockedUntil', 'lockedUntilTs', 'duration', 'isActive', 'depexLocked', 'createdAt']) &&
+        data.keys().hasOnly([
+          'userId',
+          'targetName',
+          'displayLabel',
+          'nativeIdentifier',
+          'type',
+          'platformScope',
+          'lockedUntil',
+          'lockedUntilTs',
+          'duration',
+          'isActive',
+          'depexLocked',
+          'createdAt'
+        ]) &&
         data.userId is string && data.userId.size() <= 128 && data.userId == expectedUserId &&
-        data.targetName is string && data.targetName.size() >= 4 && data.targetName.size() <= 255 &&
-        data.type is string && data.type.size() <= 50 &&
+        data.targetName is string && data.targetName.size() >= 3 && data.targetName.size() <= 255 &&
+        (!('displayLabel' in data) || (data.displayLabel is string && data.displayLabel.size() <= 100)) &&
+        (!('nativeIdentifier' in data) || (data.nativeIdentifier is string && data.nativeIdentifier.size() <= 200)) &&
+        data.type is string && data.type in ['website', 'android_app', 'windows_app'] &&
+        (!('platformScope' in data) || (
+          data.platformScope is list &&
+          data.platformScope.size() <= 4 &&
+          data.platformScope.hasOnly(['web', 'android', 'windows', 'extension'])
+        )) &&
         data.lockedUntil is string && data.lockedUntil.size() <= 64 &&
         (!('lockedUntilTs' in data) || data.lockedUntilTs == null || data.lockedUntilTs is timestamp) &&
         (!('duration' in data) || (data.duration is number && data.duration >= 0 && data.duration <= 10080)) &&

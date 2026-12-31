@@ -26,6 +26,7 @@ import { BadgeShowroom } from "./components/BadgeShowroom";
 import { AuthModal } from "./components/AuthModal";
 import { PublicProfile } from "./components/PublicProfile";
 import { AppOpeningSplash } from "./components/AppOpeningSplash";
+import { OfflineSyncBanner } from "./components/OfflineSyncBanner";
 
 function RequireAuthMatch() {
   const { username } = useParams<{ username: string }>();
@@ -115,28 +116,28 @@ function AppWorkspace() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#050505] selection:bg-neon-green/30" spellCheck="false" data-gramm="false">
+    <div className="flex min-h-screen w-full max-w-full overflow-x-clip bg-[#050505] selection:bg-neon-green/30" spellCheck="false" data-gramm="false">
       {/* Background elements */}
-      <div className="fixed inset-0 pointer-events-none">
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-neon-green/5 blur-[120px] rounded-full" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-500/5 blur-[120px] rounded-full" />
       </div>
 
       <Sidebar onNavigate={handleNavigate} currentView={currentView} />
       
-      <main className="flex-1 flex flex-col relative z-10">
+      <main className="flex-1 min-w-0 max-w-full flex flex-col relative z-10 pb-20 md:pb-0">
         {isSupabaseConnected === false && (
-          <div className="mx-8 mt-8 p-4 rounded-xl bg-red-500/10 border border-red-500/20 backdrop-blur-md flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-500">
-            <div className="flex items-center gap-3">
-               <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-               <div>
+          <div className="mx-4 sm:mx-6 lg:mx-8 mt-4 sm:mt-6 p-3.5 sm:p-4 rounded-xl bg-red-500/10 border border-red-500/20 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-500">
+            <div className="flex items-center gap-3 min-w-0">
+               <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+               <div className="min-w-0">
                  <p className="text-sm font-bold text-red-400">Database Disconnected</p>
-                 <p className="text-xs text-red-400/60">{connectionError || "Failed to fetch. Check your Supabase URL or project status."}</p>
+                 <p className="text-xs text-red-400/60 break-words">{connectionError || "Failed to fetch. Check your Supabase URL or project status."}</p>
                </div>
             </div>
             <button 
                onClick={() => window.location.reload()}
-               className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-[10px] font-bold text-red-400 uppercase tracking-wider transition-colors"
+               className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-[10px] font-bold text-red-400 uppercase tracking-wider transition-colors shrink-0"
             >
                Retry Connection
             </button>
@@ -144,7 +145,7 @@ function AppWorkspace() {
         )}
 
         {currentView === "Dashboard" && (
-          <div className="p-8 pb-0">
+          <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-0">
             <Header onNavigate={handleNavigate} onShowBadges={() => setShowBadges(true)} />
           </div>
         )}
@@ -189,13 +190,13 @@ function AppWorkspace() {
           <ReportsView onBack={() => handleNavigate("Dashboard")} />
         ) : (
           <>
-            <div className="p-8 pb-0">
+            <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-0">
               <Header onNavigate={handleNavigate} onShowBadges={() => setShowBadges(true)} />
             </div>
-            <div className="flex-1 p-8">
-              <GlassCard className="h-full flex flex-col items-center justify-center text-center">
-                <h2 className="text-4xl font-sans font-bold mb-4">{currentView}</h2>
-                <p className="text-white/40 max-w-md">
+            <div className="flex-1 p-4 sm:p-6 lg:p-8">
+              <GlassCard className="h-full min-h-[260px] flex flex-col items-center justify-center text-center p-6">
+                <h2 className="text-2xl sm:text-4xl font-sans font-bold mb-4">{currentView}</h2>
+                <p className="text-sm sm:text-base text-white/40 max-w-md">
                   This module is currently being optimized for peak performance. 
                   Check back soon for advanced {currentView.toLowerCase()} tracking.
                 </p>
@@ -304,6 +305,7 @@ export default function App() {
             </Route>
           </Routes>
         </BrowserRouter>
+        <OfflineSyncBanner />
       </AppProvider>
     </QueryClientProvider>
   );

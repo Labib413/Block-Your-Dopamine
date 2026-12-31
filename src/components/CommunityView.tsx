@@ -93,7 +93,13 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
 
   const [guildFilter, setGuildFilter] = useState<string>("All");
   const [guildSearch, setGuildSearch] = useState<string>("");
-  const [guildViewMode, setGuildViewMode] = useState<"grid" | "list">("grid");
+  const [guildViewMode, setGuildViewMode] = useState<"grid" | "list">(() => {
+    try {
+      const saved = localStorage.getItem("byd_guild_view_mode");
+      if (saved === "grid" || saved === "list") return saved;
+    } catch {}
+    return "list";
+  });
   const [selectedGuildRoomId, setSelectedGuildRoomId] = useState<string | null>(null);
   const [selectedGuildRoomTab, setSelectedGuildRoomTab] = useState<"Room" | "Leaderboard" | "CheerWall" | "Management">("Room");
   const [isCreateGuildOpen, setIsCreateGuildOpen] = useState(false);
@@ -851,90 +857,103 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
   }, [guilds, selectedGuildRoomId, currentUsername, currentFullName, user?.id]);
 
   return (
-    <div className="flex-1 overflow-y-auto scrollbar-hide p-8 space-y-8">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-white/[0.06]">
-        <div className="flex items-center gap-4">
-          {onBack && (
-            <button 
-              onClick={onBack}
-              className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#39FF14]/10 border border-[#39FF14]/30 flex items-center justify-center shadow-[0_0_15px_rgba(57,255,20,0.2)]">
-                <Users className="w-5 h-5 text-[#39FF14]" />
+    <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 min-w-0">
+      {/* Header Banner - Hidden when Guild tab is active */}
+      {activeTab !== "Guild" && (
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-6 border-b border-white/[0.06]">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            {onBack && (
+              <button 
+                onClick={onBack}
+                className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#39FF14]/10 border border-[#39FF14]/30 flex items-center justify-center shadow-[0_0_15px_rgba(57,255,20,0.2)] shrink-0">
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#39FF14]" />
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-sans font-bold text-white tracking-tight truncate">
+                  Community <span className="text-[#39FF14]">Hub</span>
+                </h1>
               </div>
-              <h1 className="text-3xl font-sans font-bold text-white tracking-tight">
-                Community <span className="text-[#39FF14]">Hub</span>
-              </h1>
-            </div>
-            <p className="text-white/40 text-xs mt-1 font-medium tracking-wide">
-              Connect with fellow dopamine detox warriors, compete on global leaderboards, and study in live focus pods.
-            </p>
-          </div>
-        </div>
-
-        {/* Global Summary Stats */}
-        <div className="flex items-center gap-3">
-          <div className="px-3 py-2 rounded-2xl bg-[#39FF14]/5 border border-[#39FF14]/20 backdrop-blur-md flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-[#39FF14] shadow-[0_0_8px_#39FF14] animate-pulse" />
-            <div className="text-left">
-              <span className="text-[9px] uppercase font-bold text-[#39FF14]/60 block leading-none">Database</span>
-              <span className="text-xs font-mono font-bold text-white">Firebase Connected</span>
+              <p className="text-white/40 text-xs mt-1 font-medium tracking-wide">
+                Connect with fellow dopamine detox warriors, compete on global leaderboards, and study in live focus pods.
+              </p>
             </div>
           </div>
 
-          <div className="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <Radio className="w-4 h-4 text-[#39FF14] animate-pulse" />
-            <div className="text-left">
-              <span className="text-[10px] uppercase font-bold text-white/40 block leading-none">Live Detoxers</span>
-              <span className="text-sm font-bold text-white">{livePods.length + 14} Online</span>
+          {/* Global Summary Stats */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="px-3 py-2 rounded-2xl bg-[#39FF14]/5 border border-[#39FF14]/20 backdrop-blur-md flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[#39FF14] shadow-[0_0_8px_#39FF14] animate-pulse" />
+              <div className="text-left">
+                <span className="text-[9px] uppercase font-bold text-[#39FF14]/60 block leading-none">Database</span>
+                <span className="text-xs font-mono font-bold text-white">Firebase Connected</span>
+              </div>
             </div>
-          </div>
 
-          <div className="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-3">
-            <Trophy className="w-4 h-4 text-[#FFD700]" />
-            <div className="text-left">
-              <span className="text-[10px] uppercase font-bold text-white/40 block leading-none">Your Rank</span>
-              <span className="text-sm font-bold text-[#39FF14]">#{myMemberEntry.rank || 4} Global</span>
+            <div className="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-3">
+              <Radio className="w-4 h-4 text-[#39FF14] animate-pulse" />
+              <div className="text-left">
+                <span className="text-[10px] uppercase font-bold text-white/40 block leading-none">Live Detoxers</span>
+                <span className="text-sm font-bold text-white">{livePods.length + 14} Online</span>
+              </div>
+            </div>
+
+            <div className="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-3">
+              <Trophy className="w-4 h-4 text-[#FFD700]" />
+              <div className="text-left">
+                <span className="text-[10px] uppercase font-bold text-white/40 block leading-none">Your Rank</span>
+                <span className="text-sm font-bold text-[#39FF14]">#{myMemberEntry.rank || 4} Global</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 p-1.5 bg-[#0e0e0e] border border-white/[0.06] rounded-2xl w-fit">
-        {(["Leaderboard", "Live Pods", "Feed", "Challenges", "Guild"] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={cn(
-              "px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-2",
-              activeTab === tab
-                ? "bg-[#39FF14] text-black shadow-[0_0_20px_rgba(57,255,20,0.3)]"
-                : "text-white/50 hover:text-white hover:bg-white/5"
-            )}
+      <div className="flex items-center gap-3 flex-wrap">
+        {onBack && activeTab === "Guild" && !selectedGuildRoomId && (
+          <button 
+            onClick={onBack}
+            className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            title="Back to Dashboard"
           >
-            {tab === "Leaderboard" && <Trophy className="w-3.5 h-3.5" />}
-            {tab === "Live Pods" && <Radio className="w-3.5 h-3.5" />}
-            {tab === "Feed" && <MessageSquare className="w-3.5 h-3.5" />}
-            {tab === "Challenges" && <Target className="w-3.5 h-3.5" />}
-            {tab === "Guild" && <Shield className="w-3.5 h-3.5" />}
-            {tab}
-            {tab === "Live Pods" && (
-              <span className={cn(
-                "px-1.5 py-0.5 rounded-full text-[9px] font-black",
-                activeTab === tab ? "bg-black/20 text-black" : "bg-[#39FF14]/20 text-[#39FF14]"
-              )}>
-                {livePods.length}
-              </span>
-            )}
+            <ArrowLeft className="w-5 h-5" />
           </button>
-        ))}
+        )}
+        <div className="flex items-center gap-2 p-1.5 bg-[#0e0e0e] border border-white/[0.06] rounded-2xl w-fit">
+          {(["Leaderboard", "Live Pods", "Feed", "Challenges", "Guild"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-2",
+                activeTab === tab
+                  ? "bg-[#39FF14] text-black shadow-[0_0_20px_rgba(57,255,20,0.3)]"
+                  : "text-white/50 hover:text-white hover:bg-white/5"
+              )}
+            >
+              {tab === "Leaderboard" && <Trophy className="w-3.5 h-3.5" />}
+              {tab === "Live Pods" && <Radio className="w-3.5 h-3.5" />}
+              {tab === "Feed" && <MessageSquare className="w-3.5 h-3.5" />}
+              {tab === "Challenges" && <Target className="w-3.5 h-3.5" />}
+              {tab === "Guild" && <Shield className="w-3.5 h-3.5" />}
+              {tab}
+              {tab === "Live Pods" && (
+                <span className={cn(
+                  "px-1.5 py-0.5 rounded-full text-[9px] font-black",
+                  activeTab === tab ? "bg-black/20 text-black" : "bg-[#39FF14]/20 text-[#39FF14]"
+                )}>
+                  {livePods.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Tab 1: Leaderboard */}
@@ -1503,7 +1522,10 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                 <div className="flex items-center p-1 rounded-xl bg-white/5 border border-white/10 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setGuildViewMode("grid")}
+                    onClick={() => {
+                      setGuildViewMode("grid");
+                      try { localStorage.setItem("byd_guild_view_mode", "grid"); } catch {}
+                    }}
                     className={cn(
                       "p-1.5 rounded-lg transition-all flex items-center justify-center cursor-pointer",
                       guildViewMode === "grid"
@@ -1516,7 +1538,10 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                   </button>
                   <button
                     type="button"
-                    onClick={() => setGuildViewMode("list")}
+                    onClick={() => {
+                      setGuildViewMode("list");
+                      try { localStorage.setItem("byd_guild_view_mode", "list"); } catch {}
+                    }}
                     className={cn(
                       "p-1.5 rounded-lg transition-all flex items-center justify-center cursor-pointer",
                       guildViewMode === "list"

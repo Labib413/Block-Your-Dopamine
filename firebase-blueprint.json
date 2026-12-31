@@ -302,12 +302,15 @@
     },
     "BlockedTarget": {
       "title": "BlockedTarget",
-      "description": "User-scoped distraction guard target saved and locked for dopamine detox and Chrome Extension sync",
+      "description": "User-scoped cross-platform distraction guard target synced across Web PWA, Chrome Extension, Android (Capacitor), and Windows (Electron)",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "maxLength": 128 },
         "targetName": { "type": "string", "maxLength": 255 },
-        "type": { "type": "string", "maxLength": 50 },
+        "displayLabel": { "type": "string", "maxLength": 100 },
+        "nativeIdentifier": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "maxLength": 50, "enum": ["website", "android_app", "windows_app"] },
+        "platformScope": { "type": "array" },
         "lockedUntil": { "type": "string", "maxLength": 64 },
         "duration": { "type": "number" },
         "isActive": { "type": "boolean" },

@@ -41,8 +41,8 @@ import { useDisplayState } from "../hooks/useDisplayState";
 
 const DailyInspiration = memo(({ quote }: { quote: { text: string; author?: string } }) => {
   return (
-    <div className="overflow-visible p-3 -m-3 mb-6 isolation-isolate">
-      <GlassCard className="relative overflow-visible group border-l-4 border-l-neon-green hover:shadow-[0_0_50px_rgba(57,255,20,0.3)] transition-all duration-300 ease-in-out">
+    <div className="mb-6 isolation-isolate">
+      <GlassCard className="relative overflow-hidden group border-l-4 border-l-neon-green hover:shadow-[0_0_40px_rgba(57,255,20,0.22)] transition-all duration-300 ease-in-out">
         {/* Background decorative elements - contained within an overflow-hidden wrapper */}
         <div className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none">
           <div className="absolute -right-8 -top-8 w-32 h-32 bg-neon-green/5 blur-[40px] rounded-full group-hover:bg-neon-green/10 transition-all duration-700" />
@@ -59,7 +59,7 @@ const DailyInspiration = memo(({ quote }: { quote: { text: string; author?: stri
           
           <div className="relative mt-2">
             <Quote className="absolute -left-2 -top-1 w-5 h-5 text-white/10 rotate-180" />
-            <p className="text-xl md:text-2xl font-sans font-light italic text-white/95 leading-relaxed max-w-4xl pl-6 tracking-wide">
+            <p className="text-base sm:text-xl md:text-2xl font-sans font-light italic text-white/95 leading-relaxed max-w-4xl pl-5 sm:pl-6 tracking-wide break-words">
               "{quote.text}"
             </p>
           </div>
@@ -81,9 +81,9 @@ const DailyInspiration = memo(({ quote }: { quote: { text: string; author?: stri
 const ProgressCircle = memo(({ level, progressPercent, xp, requiredXP, weeklyRank, globalRank, topSkill }: { level: number, progressPercent: number, xp: number, requiredXP: number, weeklyRank: string, globalRank: string, topSkill: string }) => {
   const safePercent = Math.min(100, Math.max(0, isNaN(progressPercent) ? 0 : progressPercent));
   return (
-    <GlassCard className="col-span-12 lg:col-span-8 flex flex-col md:flex-row items-center gap-8 md:gap-12 p-6 md:p-8">
-      <div className="relative w-40 h-40 flex-shrink-0 flex items-center justify-center">
-        <svg className="w-full h-full transform -rotate-90">
+    <GlassCard className="col-span-12 lg:col-span-8 flex flex-col md:flex-row items-center gap-6 md:gap-10 p-5 sm:p-6 md:p-8 min-w-0">
+      <div className="relative w-36 h-36 sm:w-40 sm:h-40 aspect-square flex-shrink-0 flex items-center justify-center">
+        <svg viewBox="0 0 160 160" preserveAspectRatio="xMidYMid meet" className="w-full h-full transform -rotate-90">
           <circle
             cx="80"
             cy="80"
@@ -117,15 +117,15 @@ const ProgressCircle = memo(({ level, progressPercent, xp, requiredXP, weeklyRan
         </div>
       </div>
 
-      <div className="flex-1 w-full">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-xl font-sans font-bold text-white tracking-tight">Progress Overview</h3>
-            <span className="px-2.5 py-0.5 rounded-full bg-neon-green/10 border border-neon-green/30 text-neon-green text-[10px] font-mono font-bold tracking-wider uppercase shadow-[0_0_10px_rgba(57,255,20,0.15)]">
+      <div className="flex-1 w-full min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-lg sm:text-xl font-sans font-bold text-white tracking-tight">Progress Overview</h3>
+            <span className="px-2.5 py-0.5 rounded-full bg-neon-green/10 border border-neon-green/30 text-neon-green text-[10px] font-mono font-bold tracking-wider uppercase shadow-[0_0_10px_rgba(57,255,20,0.15)] whitespace-nowrap">
               Level {level}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-mono text-neon-green font-bold">
+          <div className="flex items-center gap-1.5 text-xs font-mono text-neon-green font-bold tabular-nums shrink-0">
             <Zap className="w-3.5 h-3.5 fill-current" />
             <span>{xp} XP</span>
           </div>
@@ -139,23 +139,23 @@ const ProgressCircle = memo(({ level, progressPercent, xp, requiredXP, weeklyRan
           />
         </div>
 
-        <div className="flex justify-between items-center text-xs font-mono mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-mono mb-5 sm:mb-6 tabular-nums">
           <span className="text-white/40 text-[11px]">{Math.round(safePercent)}% to Next Level</span>
           <span className="font-bold text-white/70 text-[11px]">{xp} / {requiredXP} XP to Level {level + 1}</span>
         </div>
         
-        <div className="grid grid-cols-3 gap-3 md:gap-4">
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-white/5 border border-white/10 min-w-0">
             <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1">Weekly Rank</div>
-            <div className="text-base md:text-lg font-sans font-bold text-white truncate">{weeklyRank}</div>
+            <div className="text-sm sm:text-base md:text-lg font-sans font-bold text-white truncate">{weeklyRank}</div>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-white/5 border border-white/10 min-w-0">
             <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1">Global Rank</div>
-            <div className="text-base md:text-lg font-sans font-bold text-white truncate">{globalRank}</div>
+            <div className="text-sm sm:text-base md:text-lg font-sans font-bold text-white truncate">{globalRank}</div>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-white/5 border border-white/10 min-w-0">
             <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1">Top Skill</div>
-            <div className="text-base md:text-lg font-sans font-bold text-white truncate">{topSkill}</div>
+            <div className="text-sm sm:text-base md:text-lg font-sans font-bold text-white truncate">{topSkill}</div>
           </div>
         </div>
       </div>
@@ -676,51 +676,51 @@ export function Dashboard() {
 
   if (isDataLoading && user) {
     return (
-      <div className="flex-1 p-8 md:px-12 pt-4 space-y-8">
-        <Skeleton className="h-32 rounded-[32px]" />
-        <div className="grid grid-cols-12 gap-8">
-          <Skeleton className="col-span-8 h-48 rounded-[32px]" />
-          <Skeleton className="col-span-4 h-48 rounded-[32px]" />
+      <div className="flex-1 p-4 sm:p-6 lg:p-8 pt-4 space-y-6 lg:space-y-8">
+        <Skeleton className="h-32 rounded-[28px]" />
+        <div className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
+          <Skeleton className="col-span-12 lg:col-span-8 h-48 rounded-[28px]" />
+          <Skeleton className="col-span-12 lg:col-span-4 h-48 rounded-[28px]" />
         </div>
-        <div className="grid grid-cols-4 gap-6">
-          {[1,2,3,4].map(i => <Skeleton key={i} className="h-36 rounded-[32px]" />)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+          {[1,2,3,4].map(i => <Skeleton key={i} className="h-36 rounded-[28px]" />)}
         </div>
-        <div className="grid grid-cols-12 gap-8">
-          <Skeleton className="col-span-8 h-96 rounded-[32px]" />
-          <Skeleton className="col-span-4 h-96 rounded-[32px]" />
+        <div className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
+          <Skeleton className="col-span-12 xl:col-span-8 h-96 rounded-[28px]" />
+          <Skeleton className="col-span-12 xl:col-span-4 h-96 rounded-[28px]" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto overflow-x-visible p-8 md:px-12 pt-4">
-      {/* Daily Inspiration Wrapper to prevent clipping */}
+    <div className="flex-1 overflow-y-auto overflow-x-clip px-4 sm:px-6 lg:px-8 xl:px-10 pt-2 sm:pt-4 pb-8 min-w-0">
+      {/* Daily Inspiration */}
       <DailyInspiration quote={quote} />
 
-      <div className="grid grid-cols-12 gap-8 mb-8">
+      <div className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8 mb-6 lg:mb-8">
         <ProgressCircle level={level} progressPercent={progressPercent} xp={xp} requiredXP={requiredXP} weeklyRank={weeklyRank} globalRank={globalRank} topSkill={topSkill} />
 
         {/* AI Insight Card */}
-        <GlassCard className="col-span-4 flex flex-col p-6">
-          <div className="flex items-center gap-3 mb-5">
-            <Brain className="w-8 h-8 text-neon-green" />
-            <h3 className="text-2xl font-sans font-bold">AI Advisor</h3>
+        <GlassCard className="col-span-12 lg:col-span-4 flex flex-col p-5 sm:p-6 min-w-0">
+          <div className="flex items-center gap-3 mb-4 sm:mb-5">
+            <Brain className="w-7 h-7 sm:w-8 sm:h-8 text-neon-green shrink-0" />
+            <h3 className="text-xl sm:text-2xl font-sans font-bold">AI Advisor</h3>
           </div>
-          <p className="text-white/70 text-base leading-relaxed mb-8 flex-1">
+          <p className="text-white/70 text-sm sm:text-base leading-relaxed mb-6 sm:mb-8 flex-1">
             {aiInsight}
           </p>
-          <div className="space-y-3">
+          <div className="space-y-2.5 sm:space-y-3">
             <button 
               onClick={() => handleAIAction('consistency')}
-              className="w-full py-3 rounded-xl bg-neon-green text-black font-bold text-sm uppercase tracking-widest hover:bg-white transition-all duration-300 flex items-center justify-center gap-2 group"
+              className="w-full py-3 rounded-xl bg-neon-green text-black font-bold text-xs sm:text-sm uppercase tracking-widest hover:bg-white transition-all duration-300 flex items-center justify-center gap-2 group"
             >
               Consistency Check
-              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform shrink-0" />
             </button>
             <button 
               onClick={() => handleAIAction('peak')}
-              className="w-full py-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm uppercase tracking-widest hover:bg-white/10 transition-all duration-300"
+              className="w-full py-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-xs sm:text-sm uppercase tracking-widest hover:bg-white/10 transition-all duration-300"
             >
               Peak Performance
             </button>
@@ -729,42 +729,42 @@ export function Dashboard() {
       </div>
 
       {/* Metric Tiles */}
-      <div className="grid grid-cols-4 gap-6 mb-8 overflow-visible p-4 -m-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mb-6 lg:mb-8">
         {[
-      { icon: Clock, label: "FOCUS TIME", value: formatTime(totalNetFocusTime), color: "text-blue-400", glow: "shadow-[0_0_20px_rgba(96,165,250,0.3)]", border: "border-blue-400/20", bg: "bg-blue-400/5", iconBg: "bg-blue-400/10" },
-      { icon: CheckCircle2, label: "TASKS COMPLETED", value: (tasksCompleted || 0).toString(), color: "text-purple-500", glow: "shadow-[0_0_20px_rgba(168,85,247,0.3)]", border: "border-purple-500/20", bg: "bg-purple-500/5", iconBg: "bg-purple-500/10" },
-      { icon: TrendingUp, label: "Detox", value: `${detoxPercent}%`, color: "text-neon-green", glow: "shadow-[0_0_20px_rgba(57,255,20,0.3)]", border: "border-neon-green/20", bg: "bg-neon-green/5", iconBg: "bg-neon-green/10" },
-      { icon: Heart, label: "PHYSICAL FITNESS", value: `${physicalFitness}/200`, color: "text-red-400", glow: "shadow-[0_0_20px_rgba(248,113,113,0.3)]", border: "border-red-400/20", bg: "bg-red-400/5", iconBg: "bg-red-400/10" },
+      { icon: Clock, label: "FOCUS TIME", value: formatTime(totalNetFocusTime), color: "text-blue-400", glow: "shadow-[0_0_20px_rgba(96,165,250,0.22)]", border: "border-blue-400/20", bg: "bg-blue-400/5", iconBg: "bg-blue-400/10" },
+      { icon: CheckCircle2, label: "TASKS COMPLETED", value: (tasksCompleted || 0).toString(), color: "text-purple-500", glow: "shadow-[0_0_20px_rgba(168,85,247,0.22)]", border: "border-purple-500/20", bg: "bg-purple-500/5", iconBg: "bg-purple-500/10" },
+      { icon: TrendingUp, label: "Detox", value: `${detoxPercent}%`, color: "text-neon-green", glow: "shadow-[0_0_20px_rgba(57,255,20,0.22)]", border: "border-neon-green/20", bg: "bg-neon-green/5", iconBg: "bg-neon-green/10" },
+      { icon: Heart, label: "PHYSICAL FITNESS", value: `${physicalFitness}/200`, color: "text-red-400", glow: "shadow-[0_0_20px_rgba(248,113,113,0.22)]", border: "border-red-400/20", bg: "bg-red-400/5", iconBg: "bg-red-400/10" },
     ].map((metric) => (
       <Fragment key={metric.label}>
         <GlassCard 
           className={cn(
-            "p-8 rounded-[32px] border transition-all duration-500 cursor-default",
+            "p-5 sm:p-6 lg:p-7 rounded-[24px] sm:rounded-[28px] border transition-all duration-500 cursor-default min-w-0",
             metric.border,
             metric.bg,
             metric.glow
           )}
         >
-              <div className="flex items-start justify-between mb-8">
-                <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center relative overflow-hidden", metric.iconBg)}>
+              <div className="flex items-start justify-between mb-5 sm:mb-6">
+                <div className={cn("w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center relative overflow-hidden shrink-0", metric.iconBg)}>
                   <div className={cn("absolute inset-0 blur-lg opacity-50", metric.bg)} />
-                  <metric.icon className={cn("w-7 h-7 relative z-10", metric.color)} />
+                  <metric.icon className={cn("w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 relative z-10", metric.color)} />
                 </div>
               </div>
-              <div className="text-[11px] font-bold text-white/40 uppercase tracking-[0.2em] mb-3">{metric.label}</div>
-              <div className={cn("text-4xl font-mono font-bold tabular-nums", metric.color)}>{metric.value}</div>
+              <div className="text-[11px] font-bold text-white/40 uppercase tracking-[0.2em] mb-2 truncate">{metric.label}</div>
+              <div className={cn("text-2xl sm:text-3xl lg:text-4xl font-mono font-bold tabular-nums truncate", metric.color)}>{metric.value}</div>
             </GlassCard>
           </Fragment>
         ))}
       </div>
 
       {/* Quick Access & Productivity Graph */}
-      <div className="grid grid-cols-12 gap-8 overflow-visible p-4 -m-4">
-        <GlassCard className="col-span-12 xl:col-span-8">
-          <div className="flex flex-col gap-4 mb-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-xl font-sans font-bold text-white tracking-tight">Productivity Trends</h3>
+      <div className="grid grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
+        <GlassCard className="col-span-12 xl:col-span-8 p-5 sm:p-6 min-w-0">
+          <div className="flex flex-col gap-4 mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+                <h3 className="text-lg sm:text-xl font-sans font-bold text-white tracking-tight">Productivity Trends</h3>
                 
                 {/* Date / History Navigator Controls */}
                 <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2 py-1 rounded-xl">
@@ -842,7 +842,7 @@ export function Dashboard() {
             </div>
 
             {/* Line Toggles */}
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-2 sm:gap-3">
               <button 
                 onClick={() => setVisibleLines(prev => ({ ...prev, focus: !prev.focus }))}
                 className={cn(
@@ -875,7 +875,7 @@ export function Dashboard() {
               </button>
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-60 sm:h-72 w-full min-w-0">
             <TrendsChart displayChartData={displayChartData} visibleLines={visibleLines} />
           </div>
         </GlassCard>

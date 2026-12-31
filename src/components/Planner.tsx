@@ -136,7 +136,7 @@ export function Planner({ onBack }: PlannerProps) {
   const doneTasks = tasks.filter(t => t.status === "Done");
 
   return (
-    <div className="flex-1 flex justify-center p-8 pt-0 scrollbar-hide relative overflow-hidden">
+    <div className="flex-1 flex flex-col items-center p-4 sm:p-6 lg:p-8 pt-4 sm:pt-6 scrollbar-hide relative overflow-x-clip min-w-0">
       {/* Background Ambient Glows for Neon Effect */}
       <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-purple-500/30 blur-[130px] rounded-full pointer-events-none animate-pulse" />
       <div className="absolute bottom-[10%] right-[-5%] w-[35%] h-[35%] bg-purple-500/20 blur-[100px] rounded-full pointer-events-none" />
@@ -144,23 +144,23 @@ export function Planner({ onBack }: PlannerProps) {
       {onBack && (
         <button 
           onClick={onBack}
-          className="absolute top-8 left-8 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/40 hover:text-white hover:bg-white/10 transition-all group z-20"
+          className="self-start mb-4 md:mb-0 md:absolute md:top-8 md:left-8 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10 transition-all group z-20"
         >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform shrink-0" />
           <span className="text-xs font-bold uppercase tracking-widest">Dashboard</span>
         </button>
       )}
 
-      <div className="w-full max-w-7xl relative z-10">
+      <div className="w-full max-w-7xl relative z-10 min-w-0">
         {/* Header */}
-        <div className="mb-16 flex flex-col items-center pt-2">
+        <div className="mb-8 sm:mb-12 lg:mb-16 flex flex-col items-center pt-1 sm:pt-2 text-center">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#0a0a0a]/80 flex items-center justify-center border border-[#A855F7] shadow-[0_0_15px_rgba(168,85,247,0.4)]">
-              <CalendarCheck className="w-6 h-6 text-[#A855F7]" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#0a0a0a]/80 flex items-center justify-center border border-[#A855F7] shadow-[0_0_15px_rgba(168,85,247,0.4)] shrink-0">
+              <CalendarCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#A855F7]" />
             </div>
-            <h1 className="text-3xl font-sans font-bold text-white tracking-tight">Planner</h1>
+            <h1 className="text-2xl sm:text-3xl font-sans font-bold text-white tracking-tight">Planner</h1>
           </div>
-          <p className="text-sm text-white/50 font-medium">Master your Schedule, Conquer your Goals.</p>
+          <p className="text-xs sm:text-sm text-white/50 font-medium">Master your Schedule, Conquer your Goals.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-8">
