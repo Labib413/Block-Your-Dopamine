@@ -100,13 +100,43 @@ export interface GuildMemberDesk {
   updatedAt?: string;
 }
 
+export type GuildEmblemShape = "rounded" | "hexagon" | "circle" | "shield";
+
 export interface GuildEmblem {
   icon: "swords" | "dragon" | "shield" | "crown" | "phoenix" | "flame" | "atom" | "caduceus" | "cross" | "skull" | "wolf" | "lion" | "lightning" | "zap";
   bgGradient: string;
   glowColor: string;
   borderColor: string;
-  shape: "rounded";
+  shape: GuildEmblemShape;
 }
+
+export interface GuildStudySchedule {
+  label: string;
+  startTime: string;
+  endTime: string;
+}
+
+export const GUILD_EMBLEM_ICONS: { id: GuildEmblem["icon"]; label: string }[] = [
+  { id: "shield", label: "Shield" },
+  { id: "swords", label: "Swords" },
+  { id: "dragon", label: "Dragon" },
+  { id: "crown", label: "Crown" },
+  { id: "phoenix", label: "Phoenix" },
+  { id: "flame", label: "Flame" },
+  { id: "atom", label: "Atom" },
+  { id: "caduceus", label: "Caduceus" },
+  { id: "skull", label: "Skull" },
+  { id: "wolf", label: "Wolf" },
+  { id: "lion", label: "Lion" },
+  { id: "lightning", label: "Bolt" },
+];
+
+export const GUILD_EMBLEM_SHAPES: { id: GuildEmblemShape; label: string }[] = [
+  { id: "rounded", label: "Rounded" },
+  { id: "hexagon", label: "Hexagon" },
+  { id: "circle", label: "Circle" },
+  { id: "shield", label: "Shield" },
+];
 
 export interface Guild {
   id: string;
@@ -123,6 +153,10 @@ export interface Guild {
   rank: number;
   totalXp: number;
   weeklyGoalHours: number;
+  dailyFocusTargetMinutes?: number;
+  studySchedule?: GuildStudySchedule;
+  privacy?: "public" | "private";
+  inviteCode?: string;
   joined: boolean;
   memberUserIds?: string[];
   category: "Engineering" | "Medical" | "Varsity" | "General" | "HSC";
@@ -799,9 +833,11 @@ export async function createGuildInFirebase(newGuild: Guild): Promise<Guild> {
   try {
     const leaderKey = (newGuild.leader || "Leader").trim();
     const leaderDeskId = `desk_leader_${leaderKey.replace(/\s+/g, '_').toLowerCase()}`;
+    const existingMemberIds = Array.isArray(newGuild.memberUserIds) ? newGuild.memberUserIds : [];
+    const mergedMemberIds = Array.from(new Set([leaderKey, ...existingMemberIds].filter(Boolean)));
     const payload = cleanFirestoreData({
       ...newGuild,
-      memberUserIds: [leaderKey],
+      memberUserIds: mergedMemberIds,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     });

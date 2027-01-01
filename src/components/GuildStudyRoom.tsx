@@ -42,7 +42,9 @@ import {
   ChevronUp,
   Trash2,
   Loader2,
-  LogOut
+  LogOut,
+  Lock,
+  Copy
 } from "lucide-react";
 import { GlassCard } from "./GlassCard";
 import { useApp } from "../context/AppContext";
@@ -60,6 +62,7 @@ import {
   updateGuildSettingsInFirebase,
   deleteGuildInFirebase,
   GuildEmblem,
+  GuildStudySchedule,
   generateGuildEmblem
 } from "../services/communityService";
 import { GuildEmblemBadge } from "./GuildEmblemBadge";
@@ -178,6 +181,10 @@ export interface GuildData {
   rank: number;
   totalXp: number;
   weeklyGoalHours: number;
+  dailyFocusTargetMinutes?: number;
+  studySchedule?: GuildStudySchedule;
+  privacy?: "public" | "private";
+  inviteCode?: string;
   joined: boolean;
   memberUserIds?: string[];
   category: "Engineering" | "Medical" | "Varsity" | "General" | "HSC";
@@ -274,6 +281,7 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
   const [isDeletingGuild, setIsDeletingGuild] = useState(false);
   const [isConfirmingLeaveGuild, setIsConfirmingLeaveGuild] = useState(false);
   const [isLeavingGuild, setIsLeavingGuild] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [floatingCheers, setFloatingCheers] = useState<{ id: number; deskId: string; emoji: string }[]>([]);
   const [ambientAudio, setAmbientAudio] = useState(false);
   const [ambientSoundType, setAmbientSoundType] = useState<"Rain" | "Library" | "WhiteNoise" | "Cafe">("Rain");
@@ -689,6 +697,51 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
               <span>Leader: <span className="text-white/80 font-medium">{guild.leader}</span></span>
               <span>•</span>
               <span className="text-[#FFD700] font-mono">Rank #{guild.rank} Global</span>
+              {guild.studySchedule?.label && (
+                <>
+                  <span>•</span>
+                  <span className="text-white/60 font-mono tabular-nums">
+                    {guild.studySchedule.label} ({guild.studySchedule.startTime}–{guild.studySchedule.endTime})
+                  </span>
+                </>
+              )}
+              {guild.dailyFocusTargetMinutes && (
+                <>
+                  <span>•</span>
+                  <span className="text-white/60 font-mono tabular-nums">
+                    Goal: {guild.dailyFocusTargetMinutes >= 60 ? `${guild.dailyFocusTargetMinutes / 60}h` : `${guild.dailyFocusTargetMinutes}m`}/day
+                  </span>
+                </>
+              )}
+              {guild.privacy === "private" && (
+                <>
+                  <span>•</span>
+                  <span className="text-amber-400 inline-flex items-center gap-1 font-mono">
+                    <Lock className="w-3 h-3" /> Private
+                    {(isMeLeader || guild.joined) && guild.inviteCode && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(guild.inviteCode || "");
+                            setCopiedInvite(true);
+                            setTimeout(() => setCopiedInvite(false), 2000);
+                          } catch {}
+                        }}
+                        className="ml-1 inline-flex items-center gap-1 text-white/85 hover:text-white underline underline-offset-2 cursor-pointer"
+                        title="Copy guild invite code"
+                      >
+                        <span>{guild.inviteCode}</span>
+                        {copiedInvite ? (
+                          <Check className="w-3 h-3 text-[#39FF14]" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                      </button>
+                    )}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>

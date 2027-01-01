@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Users, 
@@ -50,6 +51,7 @@ import { db, doc, onSnapshot } from "../firebase";
 import { TheSparkIcon } from "./icons/TheSparkIcon";
 import { GuildStudyRoom, GUILD_RANKS, normalizeGuildRole, renderRankIcon } from "./GuildStudyRoom";
 import { GuildEmblemBadge } from "./GuildEmblemBadge";
+import { CreateGuildWizard, CreateGuildPayload } from "./CreateGuildWizard";
 import {
   CommunityMember,
   CommunityPost,
@@ -103,33 +105,12 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
   const [selectedGuildRoomId, setSelectedGuildRoomId] = useState<string | null>(null);
   const [selectedGuildRoomTab, setSelectedGuildRoomTab] = useState<"Room" | "Leaderboard" | "CheerWall" | "Management">("Room");
   const [isCreateGuildOpen, setIsCreateGuildOpen] = useState(false);
-  const [newGuildName, setNewGuildName] = useState("");
-  const [newGuildTag, setNewGuildTag] = useState("");
-  const [newGuildDesc, setNewGuildDesc] = useState("");
-  const [newGuildCategory, setNewGuildCategory] = useState<Guild["category"]>("Engineering");
-  const [newGuildMinLevel, setNewGuildMinLevel] = useState<number>(1);
-  const [customEmblem, setCustomEmblem] = useState<GuildEmblem | null>(null);
-
-  // Dynamic Live Clan Logo Preview
-  const previewEmblem = useMemo(() => {
-    return customEmblem || generateGuildEmblem(newGuildName || "Titan Squad", newGuildCategory, newGuildTag || "WAR");
-  }, [customEmblem, newGuildName, newGuildCategory, newGuildTag]);
-
-  const handleRollRandomEmblem = () => {
-    const icons: GuildEmblem["icon"][] = ["dragon", "swords", "shield", "crown", "phoenix", "flame", "atom", "caduceus", "skull", "wolf", "lightning"];
-    const randomIcon = icons[Math.floor(Math.random() * icons.length)];
-    const randomPalette = EMBLEM_PALETTES[Math.floor(Math.random() * EMBLEM_PALETTES.length)];
-    const shapes: GuildEmblem["shape"][] = ["rounded"];
-    const randomShape = shapes[0];
-    
-    setCustomEmblem({
-      icon: randomIcon,
-      bgGradient: randomPalette.bgGradient,
-      glowColor: randomPalette.glowColor,
-      borderColor: randomPalette.borderColor,
-      shape: randomShape
-    });
-  };
+  const [invitePromptGuild, setInvitePromptGuild] = useState<{
+    guild: Guild;
+    autoEnter: boolean;
+  } | null>(null);
+  const [inviteCodeInput, setInviteCodeInput] = useState("");
+  const [inviteCodeError, setInviteCodeError] = useState<string | null>(null);
 
   const [pendingGuildSwitch, setPendingGuildSwitch] = useState<{
     currentGuild: Guild;
@@ -673,6 +654,14 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
       return;
     }
 
+    // Check privacy / invite-code requirement for private guilds
+    if (targetGuild.privacy === "private" && targetGuild.inviteCode) {
+      setInviteCodeInput("");
+      setInviteCodeError(null);
+      setInvitePromptGuild({ guild: targetGuild, autoEnter });
+      return;
+    }
+
     // Check if user is currently joined in another guild
     const activeCurrentGuild = guilds.find(g => g.id !== targetGuild.id && isGuildJoinedByMe(g));
     if (activeCurrentGuild) {
@@ -686,6 +675,32 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
     }
 
     // Direct join if not currently in any guild
+    executeJoinGuild(targetGuild, autoEnter);
+  };
+
+  const handleVerifyInviteCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invitePromptGuild) return;
+    const expected = (invitePromptGuild.guild.inviteCode || "").trim().toUpperCase();
+    const entered = inviteCodeInput.trim().toUpperCase();
+    if (!entered || entered !== expected) {
+      setInviteCodeError("Invalid invite code. Check the 6-character code and try again.");
+      return;
+    }
+    const { guild: targetGuild, autoEnter } = invitePromptGuild;
+    setInvitePromptGuild(null);
+    setInviteCodeInput("");
+    setInviteCodeError(null);
+
+    const activeCurrentGuild = guilds.find(g => g.id !== targetGuild.id && isGuildJoinedByMe(g));
+    if (activeCurrentGuild) {
+      setPendingGuildSwitch({
+        currentGuild: activeCurrentGuild,
+        targetGuild,
+        autoEnter
+      });
+      return;
+    }
     executeJoinGuild(targetGuild, autoEnter);
   };
 
@@ -772,15 +787,20 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
     setSelectedGuildRoomTab("Room");
   };
 
-  const handleCreateGuild = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newGuildName.trim() || !newGuildTag.trim()) return;
-
+  const handleCreateGuild = async (payload: CreateGuildPayload) => {
     const leaderName = currentUsername || currentFullName || "Warrior";
 
-    // If user is already in another guild, leave it first
+    // If user is already in another guild (confirmed inside wizard), leave it first
     const previousGuild = guilds.find(g => isGuildJoinedByMe(g));
     if (previousGuild) {
+      const prevLeader = (previousGuild.leader || "").toLowerCase();
+      const isLeaderOfPrev =
+        (currentUsername && prevLeader === currentUsername.toLowerCase()) ||
+        (currentFullName && prevLeader === currentFullName.toLowerCase());
+      if (isLeaderOfPrev) {
+        throw new Error("Please disband your current guild from Management HQ before founding a new one.");
+      }
+
       const prevCount = Math.max(1, previousGuild.membersCount - 1);
       const prevIds = (Array.isArray(previousGuild.memberUserIds) ? previousGuild.memberUserIds : [])
         .filter(id => id !== currentUsername && id !== user?.id && id !== currentFullName);
@@ -801,35 +821,32 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
       }).catch(err => console.warn("[Community] Error leaving previous guild on create:", err));
     }
 
-    const finalEmblem = customEmblem || generateGuildEmblem(newGuildName.trim(), newGuildCategory, newGuildTag.trim().toUpperCase());
-
     const newGuild: Guild = {
       id: `g_${Date.now()}`,
-      name: newGuildName.trim(),
-      tag: newGuildTag.trim().toUpperCase(),
-      emblem: finalEmblem,
-      description: newGuildDesc.trim() || "A high-focus academic syndicate dedicated to zero distractions.",
+      name: payload.name,
+      tag: payload.tag,
+      emblem: payload.emblem,
+      description: payload.description,
       leader: leaderName,
       membersCount: 1,
-      maxMembers: 50,
+      maxMembers: payload.maxMembers,
       level: 1,
-      minLevel: Number(newGuildMinLevel) || 1,
+      minLevel: payload.minLevel,
       rank: guilds.length + 1,
       totalXp: 2500,
-      weeklyGoalHours: 200,
-      joined: false,
-      memberUserIds: [leaderName, user?.id || ""].filter(Boolean),
-      category: newGuildCategory,
+      weeklyGoalHours: payload.weeklyGoalHours,
+      dailyFocusTargetMinutes: payload.dailyFocusTargetMinutes,
+      studySchedule: payload.studySchedule,
+      privacy: payload.privacy,
+      inviteCode: payload.privacy === "private" ? payload.inviteCode : undefined,
+      joined: true,
+      memberUserIds: Array.from(new Set([leaderName, user?.id || ""].filter(Boolean))),
+      category: payload.category,
       perks: "+5% Synergy Focus Boost"
     };
 
-    createGuildMutation.mutate(newGuild);
+    await createGuildMutation.mutateAsync(newGuild);
     setIsCreateGuildOpen(false);
-    setCustomEmblem(null);
-    setNewGuildName("");
-    setNewGuildTag("");
-    setNewGuildDesc("");
-    setNewGuildMinLevel(1);
     setSelectedGuildRoomId(newGuild.id);
   };
 
@@ -1574,10 +1591,11 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                     <GlassCard 
                       key={guild?.id || `guild-grid-${idx}`} 
                       onClick={() => {
-                        if (!isJoined) {
-                          handleToggleGuild(guild.id);
+                        if (isJoined) {
+                          setSelectedGuildRoomId(guild.id);
+                        } else {
+                          handleRequestJoinGuild(guild, true);
                         }
-                        setSelectedGuildRoomId(guild.id);
                       }}
                       className="p-6 flex flex-col justify-between space-y-6 hover:border-[#39FF14]/40 cursor-pointer group transition-all"
                     >
@@ -1603,8 +1621,18 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                                     Min Lv.{guild.minLevel}
                                   </span>
                                 )}
+                                {guild.privacy === "private" && (
+                                  <span className="text-[10px] font-mono font-bold text-amber-400 inline-flex items-center gap-1">
+                                    <Lock className="w-3 h-3" /> Private
+                                  </span>
+                                )}
                               </div>
-                              <p className="text-[11px] text-white/40 mt-0.5">Leader: <span className="text-white/70 font-medium">{guild.leader}</span></p>
+                              <p className="text-[11px] text-white/40 mt-0.5">
+                                Leader: <span className="text-white/70 font-medium">{guild.leader}</span>
+                                {guild.studySchedule?.label && (
+                                  <span> · {guild.studySchedule.label}</span>
+                                )}
+                              </p>
                             </div>
                           </div>
 
@@ -1639,7 +1667,12 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                         <div className="flex items-center justify-between gap-4 pt-1">
                           <div className="flex items-center gap-1.5 text-xs text-white/40 font-mono">
                             <Users className="w-3.5 h-3.5 text-white/30" />
-                            <span>{guild.weeklyGoalHours}h weekly goal</span>
+                            <span>
+                              {guild.weeklyGoalHours}h/wk
+                              {guild.dailyFocusTargetMinutes
+                                ? ` · ${guild.dailyFocusTargetMinutes >= 60 ? `${guild.dailyFocusTargetMinutes / 60}h` : `${guild.dailyFocusTargetMinutes}m`}/day`
+                                : ""}
+                            </span>
                           </div>
 
                           <button
@@ -1675,10 +1708,11 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                     <GlassCard 
                       key={guild?.id || `guild-list-${idx}`} 
                       onClick={() => {
-                        if (!isJoined) {
-                          handleToggleGuild(guild.id);
+                        if (isJoined) {
+                          setSelectedGuildRoomId(guild.id);
+                        } else {
+                          handleRequestJoinGuild(guild, true);
                         }
-                        setSelectedGuildRoomId(guild.id);
                       }}
                       className="p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-[#39FF14]/40 cursor-pointer group transition-all"
                     >
@@ -1705,6 +1739,11 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                             {guild.minLevel && guild.minLevel > 1 && (
                               <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono font-bold text-amber-400 shrink-0">
                                 Min Lv.{guild.minLevel}
+                              </span>
+                            )}
+                            {guild.privacy === "private" && (
+                              <span className="text-[10px] font-mono font-bold text-amber-400 inline-flex items-center gap-1 shrink-0">
+                                <Lock className="w-3 h-3" /> Private
                               </span>
                             )}
                           </div>
@@ -1850,168 +1889,110 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
         )}
       </AnimatePresence>
 
-      {/* Create Guild Modal */}
-      <AnimatePresence>
-        {isCreateGuildOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      {/* Upgraded 2-Step Create Guild Wizard */}
+      <CreateGuildWizard
+        isOpen={isCreateGuildOpen}
+        existingGuilds={guilds}
+        currentGuild={userJoinedGuild}
+        isLeaderOfCurrentGuild={Boolean(
+          userJoinedGuild &&
+            ((currentUsername &&
+              userJoinedGuild.leader?.toLowerCase() === currentUsername.toLowerCase()) ||
+              (currentFullName &&
+                userJoinedGuild.leader?.toLowerCase() === currentFullName.toLowerCase()))
+        )}
+        onClose={() => setIsCreateGuildOpen(false)}
+        onOpenCurrentGuild={(guildId) => {
+          setSelectedGuildRoomTab("Management");
+          setSelectedGuildRoomId(guildId);
+        }}
+        onCreate={handleCreateGuild}
+      />
+
+      {/* Private Guild Invite Code Modal */}
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {invitePromptGuild && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-[#0d0d0d] border border-white/10 rounded-3xl p-6 space-y-6 shadow-2xl relative"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+              onClick={() => setInvitePromptGuild(null)}
             >
-              <button
-                onClick={() => setIsCreateGuildOpen(false)}
-                className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center transition-colors"
+              <motion.form
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                onSubmit={handleVerifyInviteCode}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-sm bg-[#0c0d10] border border-amber-500/35 rounded-3xl p-6 space-y-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)] relative"
               >
-                <X className="w-4 h-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setInvitePromptGuild(null)}
+                  className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
 
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#39FF14]/10 border border-[#39FF14]/30 flex items-center justify-center shadow-[0_0_15px_rgba(57,255,20,0.2)]">
-                  <Shield className="w-6 h-6 text-[#39FF14]" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white tracking-tight">Found a New Guild</h3>
-                  <p className="text-xs text-white/40 mt-0.5 font-medium">Create a study syndicate for your batch or college.</p>
-                </div>
-              </div>
-
-              <form onSubmit={handleCreateGuild} className="space-y-4">
-                {/* Live Clan Crest Logo Generator & Preview */}
-                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <GuildEmblemBadge
-                      emblem={previewEmblem}
-                      name={newGuildName || "Clan"}
-                      tag={newGuildTag || "WAR"}
-                      category={newGuildCategory}
-                      size="xl"
-                      className="shadow-[0_0_30px_rgba(57,255,20,0.3)] shrink-0"
-                    />
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-white/40 block">Auto-Generated Clan Crest</span>
-                      <span className="text-sm font-bold text-white font-mono flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[#39FF14]">[{newGuildTag || "TAG"}]</span> {newGuildName || "Your Syndicate"}
-                      </span>
-                      <span className="text-[11px] text-white/50 block capitalize mt-0.5">
-                        {previewEmblem.icon} Crest • {previewEmblem.shape} frame
-                      </span>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5 text-amber-400" />
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleRollRandomEmblem}
-                    className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-                    title="Roll New Random Clan Crest"
-                  >
-                    <Dices className="w-4 h-4 text-[#39FF14]" />
-                    <span>Roll Crest</span>
-                  </button>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-white truncate">
+                      Private Guild Access
+                    </h3>
+                    <p className="text-xs text-white/45 truncate">
+                      [{invitePromptGuild.guild.tag}] {invitePromptGuild.guild.name}
+                    </p>
+                  </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-white/40 block mb-1 tracking-wider">Guild Name</label>
+                  <label className="text-xs font-medium text-white/60 block mb-1.5">
+                    Enter 6-character invite code
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g., BUET Titan Squad, Medico Elite"
-                    value={newGuildName}
-                    onChange={(e) => setNewGuildName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-[#39FF14]/50 transition-colors"
+                    maxLength={8}
+                    autoFocus
+                    placeholder="e.g. X7K9P2"
+                    value={inviteCodeInput}
+                    onChange={(e) => {
+                      setInviteCodeInput(e.target.value.toUpperCase());
+                      if (inviteCodeError) setInviteCodeError(null);
+                    }}
+                    className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/15 text-white text-center text-base font-mono font-bold tracking-[0.25em] uppercase placeholder:tracking-normal placeholder:font-normal placeholder:text-white/25 focus:outline-none focus:border-amber-400/70"
                   />
+                  {inviteCodeError && (
+                    <p className="text-xs text-red-400 mt-2">{inviteCodeError}</p>
+                  )}
                 </div>
 
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-white/40 block mb-1 tracking-wider">Guild Tag (Max 5 chars)</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={5}
-                    placeholder="e.g. BUET, TITAN"
-                    value={newGuildTag}
-                    onChange={(e) => setNewGuildTag(e.target.value.toUpperCase())}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-white/30 font-mono uppercase focus:outline-none focus:border-[#39FF14]/50 transition-colors"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="text-[10px] uppercase font-bold text-white/60 block mb-1.5 tracking-wider">Target Domain</label>
-                    <div className="relative group">
-                      <select
-                        value={newGuildCategory}
-                        onChange={(e) => setNewGuildCategory(e.target.value as Guild["category"])}
-                        className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#121212] border border-white/20 hover:border-[#39FF14]/50 focus:border-[#39FF14] text-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#39FF14]/30 transition-all appearance-none cursor-pointer shadow-sm shadow-black/50"
-                      >
-                        <option value="Engineering" className="bg-[#141414] text-white py-1">Engineering</option>
-                        <option value="Medical" className="bg-[#141414] text-white py-1">Medical</option>
-                        <option value="Varsity" className="bg-[#141414] text-white py-1">Varsity</option>
-                        <option value="HSC" className="bg-[#141414] text-white py-1">HSC</option>
-                        <option value="General" className="bg-[#141414] text-white py-1">General</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-white/50 group-hover:text-[#39FF14] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] uppercase font-bold text-white/60 block mb-1.5 tracking-wider">Minimum Level Required</label>
-                    <div className="relative group">
-                      <select
-                        value={newGuildMinLevel}
-                        onChange={(e) => setNewGuildMinLevel(Number(e.target.value))}
-                        className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#121212] border border-white/20 hover:border-[#39FF14]/50 focus:border-[#39FF14] text-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#39FF14]/30 transition-all appearance-none cursor-pointer shadow-sm shadow-black/50"
-                      >
-                        <option value={1} className="bg-[#141414] text-white py-1">Level 1+ (Open for All)</option>
-                        <option value={2} className="bg-[#141414] text-white py-1">Level 2+ (Apprentice Rank)</option>
-                        <option value={3} className="bg-[#141414] text-white py-1">Level 3+ (Disciplined)</option>
-                        <option value={5} className="bg-[#141414] text-white py-1">Level 5+ (Detox Elite)</option>
-                        <option value={10} className="bg-[#141414] text-white py-1">Level 10+ (Monk Grandmaster)</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-white/50 group-hover:text-[#39FF14] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-colors" />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-white/40 block mb-1 tracking-wider">Guild Mission / Description</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Describe your guild's focus, daily goals, and target exam..."
-                    value={newGuildDesc}
-                    onChange={(e) => setNewGuildDesc(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-[#39FF14]/50 transition-colors resize-none"
-                  />
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#39FF14]/5 border border-[#39FF14]/20 flex items-center gap-3">
-                  <Sparkles className="w-4 h-4 text-[#39FF14] shrink-0" />
-                  <p className="text-[11px] text-white/60 leading-relaxed">
-                    Founding members receive an immediate <span className="text-[#39FF14] font-bold">+5% Synergy Focus Boost</span> and exclusive guild leader emblem.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setIsCreateGuildOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-white/10"
+                    onClick={() => setInvitePromptGuild(null)}
+                    className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-semibold border border-white/10 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-[#39FF14] hover:bg-[#32e012] text-black text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(57,255,20,0.25)]"
+                    className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition-colors cursor-pointer"
                   >
-                    Found Guild
+                    Verify &amp; Join
                   </button>
                 </div>
-              </form>
+              </motion.form>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Member Profile Modal */}
       <AnimatePresence>

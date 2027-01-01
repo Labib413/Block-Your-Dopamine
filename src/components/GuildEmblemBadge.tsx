@@ -136,6 +136,15 @@ export function GuildEmblemBadge({
     }
   };
 
+  const shape = emblem?.shape || "rounded";
+  const shapeRadiusClass = shape === "circle" ? "rounded-full" : shape === "rounded" ? "rounded-xl" : "";
+  const shapeClipStyle: React.CSSProperties =
+    shape === "hexagon"
+      ? { clipPath: "polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%)" }
+      : shape === "shield"
+        ? { clipPath: "polygon(50% 2%, 94% 18%, 94% 58%, 74% 84%, 50% 99%, 26% 84%, 6% 58%, 6% 18%)" }
+        : {};
+
   return (
     <div
       className={cn(
@@ -148,18 +157,26 @@ export function GuildEmblemBadge({
       {/* Outer Subtle CMYK Glow Halo */}
       {showGlow && (
         <div
-          className="absolute inset-0 rounded-xl filter blur-sm opacity-35 group-hover/emblem:opacity-75 transition-opacity pointer-events-none"
-          style={{ background: glowColor }}
+          className={cn(
+            "absolute inset-0 filter blur-sm opacity-35 group-hover/emblem:opacity-75 transition-opacity pointer-events-none",
+            shapeRadiusClass
+          )}
+          style={{ background: glowColor, ...shapeClipStyle }}
         />
       )}
 
       {/* Uniform Sleek Crest Frame Container */}
       <div
         className={cn(
-          "w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-br border rounded-xl shadow-lg backdrop-blur-md transition-all duration-300",
+          "w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-br border shadow-lg backdrop-blur-md transition-all duration-300",
+          shapeRadiusClass,
           gradient
         )}
-        style={{ borderColor: borderColor }}
+        style={{
+          borderColor: shape === "hexagon" || shape === "shield" ? "transparent" : borderColor,
+          boxShadow: shape === "hexagon" || shape === "shield" ? `inset 0 0 0 1.5px ${borderColor}` : undefined,
+          ...shapeClipStyle
+        }}
       >
         {/* Inner Radial Light Core */}
         <div
@@ -171,14 +188,17 @@ export function GuildEmblemBadge({
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-4 bg-white/15 rounded-full blur-xs pointer-events-none" />
 
         {/* Icon Component */}
-        <div className="relative z-10 transition-transform duration-300 group-hover/emblem:scale-105">
+        <div className={cn("relative z-10 transition-transform duration-300 group-hover/emblem:scale-105", shape === "shield" && "-translate-y-0.5")}>
           {renderCrestIcon()}
         </div>
 
         {/* Subtle Monogram Tag on Bottom Rim if size is large enough */}
         {(size === "xl" || size === "2xl") && tag && (
           <span
-            className="absolute bottom-0.5 font-mono font-black tracking-widest text-[7px] uppercase z-10 px-1 rounded bg-black/70 border border-white/10 text-white/90 drop-shadow-sm"
+            className={cn(
+              "absolute font-mono font-black tracking-widest text-[7px] uppercase z-10 px-1 rounded bg-black/70 border border-white/10 text-white/90 drop-shadow-sm",
+              shape === "hexagon" || shape === "shield" ? "bottom-1.5" : "bottom-0.5"
+            )}
           >
             {tag}
           </span>
