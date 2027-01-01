@@ -174,32 +174,36 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
   const { data: posts = INITIAL_POSTS, isLoading: isPostsLoading } = useQuery<CommunityPost[]>({
     queryKey: ['community', 'posts'],
     queryFn: fetchPostsFromFirebase,
-    initialData: INITIAL_POSTS,
-    staleTime: 1000 * 60 * 2, // 2 minutes
+    placeholderData: INITIAL_POSTS,
+    staleTime: 1000 * 60 * 10, // 10 minutes — silent background refresh
+    gcTime: 1000 * 60 * 60 * 24, // 24h in IndexedDB
   });
 
   // 2. TanStack Query for Challenges
   const { data: challenges = INITIAL_CHALLENGES } = useQuery<DetoxChallenge[]>({
     queryKey: ['community', 'challenges'],
     queryFn: fetchChallengesFromFirebase,
-    initialData: INITIAL_CHALLENGES,
-    staleTime: 1000 * 60 * 5,
+    placeholderData: INITIAL_CHALLENGES,
+    staleTime: 1000 * 60 * 10,
+    gcTime: 1000 * 60 * 60 * 24,
   });
 
   // 3. TanStack Query for Guilds
   const { data: guilds = INITIAL_GUILDS } = useQuery<Guild[]>({
     queryKey: ['community', 'guilds'],
     queryFn: fetchGuildsFromFirebase,
-    initialData: INITIAL_GUILDS,
-    staleTime: 1000 * 60 * 5,
+    placeholderData: INITIAL_GUILDS,
+    staleTime: 1000 * 60 * 10,
+    gcTime: 1000 * 60 * 60 * 24,
   });
 
   // 4. TanStack Query for Community Members (Leaderboard)
   const { data: firestoreMembers = INITIAL_MEMBERS } = useQuery<CommunityMember[]>({
     queryKey: ['community', 'members'],
     queryFn: fetchMembersFromFirebase,
-    initialData: INITIAL_MEMBERS,
-    staleTime: 1000 * 60 * 2,
+    placeholderData: INITIAL_MEMBERS,
+    staleTime: 1000 * 60 * 10,
+    gcTime: 1000 * 60 * 60 * 24,
   });
 
   // Real-time Firestore subscriptions to keep TanStack Query cache in sync
@@ -1438,7 +1442,6 @@ export function CommunityView({ onBack, onNavigate }: { onBack?: () => void; onN
                       tag={userJoinedGuild.tag}
                       category={userJoinedGuild.category}
                       size="lg"
-                      className="shadow-[0_0_20px_rgba(0,240,255,0.25)]"
                     />
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">

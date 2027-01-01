@@ -674,7 +674,15 @@ export function Dashboard() {
     );
   }
 
-  if (isDataLoading && user) {
+  const hasCachedDashboardData = Boolean(
+    (typeof totalNetFocusTime === "number" && totalNetFocusTime > 0) ||
+    (Array.isArray(focusHistory) && focusHistory.length > 0) ||
+    (Array.isArray(healthHistory) && healthHistory.length > 0) ||
+    (Array.isArray(tasks) && tasks.length > 0) ||
+    (typeof xp === "number" && xp > 0)
+  );
+
+  if (isDataLoading && user && !hasCachedDashboardData) {
     return (
       <div className="flex-1 p-4 sm:p-6 lg:p-8 pt-4 space-y-6 lg:space-y-8">
         <Skeleton className="h-32 rounded-[28px]" />

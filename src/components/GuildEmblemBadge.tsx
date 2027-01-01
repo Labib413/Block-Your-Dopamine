@@ -1,6 +1,26 @@
-import React from "react";
+import React, { useState } from "react";
 import { cn } from "@/src/lib/utils";
 import { GuildEmblem } from "../services/communityService";
+import phoenixCrest from "../assets/images/guild_crest_phoenix_1798816431802_transparent.png";
+import dragonCrest from "../assets/images/guild_crest_dragon_1798816434146_transparent.png";
+import wolfCrest from "../assets/images/guild_crest_wolf_1798816432835_transparent.png";
+import lionCrest from "../assets/images/guild_crest_lion_1798816434017_transparent.png";
+import titanCrest from "../assets/images/guild_crest_titan_1798816434080_transparent.png";
+import pantherCrest from "../assets/images/guild_crest_panther_1798816433698_transparent.png";
+
+const MASCOT_CREST_IMAGES: Partial<Record<GuildEmblem["icon"], string>> = {
+  phoenix: phoenixCrest,
+  flame: phoenixCrest,
+  dragon: dragonCrest,
+  wolf: wolfCrest,
+  lion: lionCrest,
+  crown: lionCrest,
+  titan: titanCrest,
+  swords: titanCrest,
+  shield: titanCrest,
+  panther: pantherCrest,
+  skull: pantherCrest,
+};
 
 interface GuildEmblemBadgeProps {
   emblem?: GuildEmblem;
@@ -21,28 +41,38 @@ export function GuildEmblemBadge({
   className,
   showGlow = true
 }: GuildEmblemBadgeProps) {
-  // If emblem is not provided, dynamically derive deterministic style from name/tag
-  const iconKey = emblem?.icon || (category === "Medical" ? "caduceus" : category === "Engineering" ? "atom" : "shield");
+  // If emblem is not provided, dynamically derive deterministic mascot crest from category
+  const [imgFailed, setImgFailed] = useState(false);
+  const iconKey: GuildEmblem["icon"] =
+    emblem?.icon ||
+    (category === "Medical"
+      ? "phoenix"
+      : category === "Engineering"
+        ? "titan"
+        : category === "HSC"
+          ? "dragon"
+          : "wolf");
+  const mascotSrc = !imgFailed ? MASCOT_CREST_IMAGES[iconKey] : undefined;
   const glowColor = emblem?.glowColor || "#00F0FF";
   const borderColor = emblem?.borderColor || "rgba(0, 240, 255, 0.4)";
   const gradient = emblem?.bgGradient || "from-[#00F0FF]/20 via-[#0a0a0a] to-[#041d24]";
 
   const sizeClasses = {
-    xs: "w-5 h-5 text-[8px]",
-    sm: "w-7 h-7 text-[9px]",
-    md: "w-9 h-9 text-xs",
-    lg: "w-11 h-11 text-sm",
-    xl: "w-14 h-14 text-base",
-    "2xl": "w-16 h-16 text-lg"
+    xs: "w-6 h-6 text-[8px]",
+    sm: "w-9 h-9 text-[9px]",
+    md: "w-11 h-11 text-xs",
+    lg: "w-14 h-14 text-sm",
+    xl: "w-[72px] h-[72px] text-base",
+    "2xl": "w-20 h-20 text-lg"
   }[size];
 
   const iconSizes = {
-    xs: "w-2.5 h-2.5",
-    sm: "w-3.5 h-3.5",
-    md: "w-4.5 h-4.5",
-    lg: "w-5.5 h-5.5",
-    xl: "w-7 h-7",
-    "2xl": "w-8 h-8"
+    xs: "w-3 h-3",
+    sm: "w-4.5 h-4.5",
+    md: "w-5.5 h-5.5",
+    lg: "w-6.5 h-6.5",
+    xl: "w-8 h-8",
+    "2xl": "w-9 h-9"
   }[size];
 
   // Render High-Precision Vector Clan Crest Icon
@@ -145,6 +175,26 @@ export function GuildEmblemBadge({
         ? { clipPath: "polygon(50% 2%, 94% 18%, 94% 58%, 74% 84%, 50% 99%, 26% 84%, 6% 58%, 6% 18%)" }
         : {};
 
+  if (mascotSrc) {
+    return (
+      <div
+        className={cn(
+          "relative flex items-center justify-center shrink-0 select-none transition-transform duration-300 group/emblem",
+          sizeClasses,
+          className
+        )}
+      >
+        <img
+          src={mascotSrc}
+          alt={`${name} guild crest`}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain transition-transform duration-300 group-hover/emblem:scale-105 select-none pointer-events-none"
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -165,12 +215,12 @@ export function GuildEmblemBadge({
         />
       )}
 
-      {/* Uniform Sleek Crest Frame Container */}
+      {/* Uniform Sleek Crest Frame Container for vector icons */}
       <div
         className={cn(
-          "w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-br border shadow-lg backdrop-blur-md transition-all duration-300",
-          shapeRadiusClass,
-          gradient
+          "w-full h-full flex flex-col items-center justify-center relative overflow-hidden border shadow-lg backdrop-blur-md transition-all duration-300 bg-gradient-to-br",
+          gradient,
+          shapeRadiusClass
         )}
         style={{
           borderColor: shape === "hexagon" || shape === "shield" ? "transparent" : borderColor,
@@ -187,7 +237,7 @@ export function GuildEmblemBadge({
         {/* Ambient Top Rim Highlight */}
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-4 bg-white/15 rounded-full blur-xs pointer-events-none" />
 
-        {/* Icon Component */}
+        {/* Vector Icon Fallback */}
         <div className={cn("relative z-10 transition-transform duration-300 group-hover/emblem:scale-105", shape === "shield" && "-translate-y-0.5")}>
           {renderCrestIcon()}
         </div>
@@ -196,7 +246,7 @@ export function GuildEmblemBadge({
         {(size === "xl" || size === "2xl") && tag && (
           <span
             className={cn(
-              "absolute font-mono font-black tracking-widest text-[7px] uppercase z-10 px-1 rounded bg-black/70 border border-white/10 text-white/90 drop-shadow-sm",
+              "absolute font-mono font-black tracking-widest text-[8px] uppercase z-10 px-1.5 py-0.5 rounded bg-black/80 border border-white/15 text-white/95 drop-shadow-sm",
               shape === "hexagon" || shape === "shield" ? "bottom-1.5" : "bottom-0.5"
             )}
           >

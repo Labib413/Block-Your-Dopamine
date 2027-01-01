@@ -677,7 +677,6 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
             tag={guild.tag}
             category={guild.category}
             size="lg"
-            className="shadow-[0_0_25px_rgba(57,255,20,0.3)]"
           />
 
           <div>

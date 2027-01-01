@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useNavigate, Outlet } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -27,6 +27,9 @@ import { AuthModal } from "./components/AuthModal";
 import { PublicProfile } from "./components/PublicProfile";
 import { AppOpeningSplash } from "./components/AppOpeningSplash";
 import { OfflineSyncBanner } from "./components/OfflineSyncBanner";
+import { preloadImageUrl, runAppPreload } from "./services/preloadService";
+
+const VIEW_SYNC_COOLDOWN_MS = 1000 * 60 * 2; // 2 minutes between automatic tab-switch syncs
 
 function RequireAuthMatch() {
   const { username } = useParams<{ username: string }>();
@@ -61,16 +64,25 @@ function AppWorkspace() {
   const [isCustomizingSyllabus, setIsCustomizingSyllabus] = useState(false);
   const [detoxInitialTab, setDetoxInitialTab] = useState<"Overview" | "Set Focus">("Overview");
   const [showBadges, setShowBadges] = useState(false);
+  const [visitedViews, setVisitedViews] = useState<string[]>(() => [currentView]);
+  const lastSyncByViewRef = useRef<Record<string, number>>({});
   
   const { isFocusing, currentSessionId, user, profile, modifyFocusTime, addNotification, isSupabaseConnected, connectionError, syncData, updateAcademicSettings, isAuthModalOpen, setIsAuthModalOpen, isLoggingOut } = useApp();
   const currentUsername = profile?.username || user?.user_metadata?.username || user?.email?.split('@')[0];
 
-  // Sync data on view changes
+  // Track visited views so they stay mounted in memory for instant switching
   useEffect(() => {
-    if (user?.id) {
-      console.log(`Switching to ${currentView} - triggering background sync...`);
-      syncData(currentView);
-    }
+    setVisitedViews((prev) => (prev.includes(currentView) ? prev : [...prev, currentView]));
+  }, [currentView]);
+
+  // Cooldown-gated background sync on view changes (prevents repeated loading flashes & quota churn)
+  useEffect(() => {
+    if (!user?.id) return;
+    const now = Date.now();
+    const last = lastSyncByViewRef.current[currentView] || 0;
+    if (now - last < VIEW_SYNC_COOLDOWN_MS) return;
+    lastSyncByViewRef.current[currentView] = now;
+    syncData(currentView);
   }, [currentView, user?.id, syncData]);
 
   // Manual Session Correction: Subtract 2h as requested by user
@@ -144,51 +156,79 @@ function AppWorkspace() {
           </div>
         )}
 
-        {currentView === "Dashboard" && (
+        {/* Keep-Alive Mounted Segments: instant switching with zero remount flicker */}
+        <div className={currentView === "Dashboard" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
           <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-0">
             <Header onNavigate={handleNavigate} onShowBadges={() => setShowBadges(true)} />
           </div>
-        )}
-        
-        {currentView === "Dashboard" ? (
           <Dashboard />
-        ) : currentView === "Detox" ? (
-          <ErrorBoundary>
-            <DetoxView initialTab={detoxInitialTab} onBack={() => handleNavigate("Dashboard")} />
-          </ErrorBoundary>
-        ) : currentView === "Personal" ? (
-          <div className="flex-1 overflow-y-auto scrollbar-hide">
+        </div>
+
+        {visitedViews.includes("Detox") && (
+          <div className={currentView === "Detox" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            <ErrorBoundary>
+              <DetoxView initialTab={detoxInitialTab} onBack={() => handleNavigate("Dashboard")} />
+            </ErrorBoundary>
+          </div>
+        )}
+
+        {visitedViews.includes("Personal") && (
+          <div className={currentView === "Personal" ? "flex-1 overflow-y-auto scrollbar-hide min-w-0 min-h-0" : "hidden"}>
             <PersonalPanel onShowBadges={() => setShowBadges(true)} />
           </div>
-        ) : currentView === "Notifications" ? (
-          <div className="flex-1 overflow-y-auto scrollbar-hide">
+        )}
+
+        {visitedViews.includes("Notifications") && (
+          <div className={currentView === "Notifications" ? "flex-1 overflow-y-auto scrollbar-hide min-w-0 min-h-0" : "hidden"}>
             <NotificationsView onBack={() => handleNavigate("Dashboard")} />
           </div>
-        ) : currentView === "Planner" ? (
-          <Planner onBack={() => handleNavigate("Dashboard")} />
-        ) : currentView === "Academic" ? (
-          isCustomizingSyllabus ? (
-            <CustomizeSyllabusView onBack={() => setIsCustomizingSyllabus(false)} />
-          ) : selectedSubjectId ? (
-            <SyllabusView subjectId={selectedSubjectId} onBack={() => setSelectedSubjectId(null)} />
-          ) : (
-            <AcademicHub 
-              onBack={() => handleNavigate("Dashboard")} 
-              onSubjectClick={setSelectedSubjectId} 
-              onStudyNow={handleStudyNow}
-              onCustomizeSyllabus={() => setIsCustomizingSyllabus(true)}
-              onNavigate={handleNavigate}
-            />
-          )
-        ) : currentView === "Health" ? (
-          <HealthHub onBack={() => handleNavigate("Dashboard")} onNavigate={handleNavigate} />
-        ) : currentView === "Community" ? (
-          <ErrorBoundary>
-            <CommunityView onBack={() => handleNavigate("Dashboard")} onNavigate={handleNavigate} />
-          </ErrorBoundary>
-        ) : currentView === "Reports" ? (
-          <ReportsView onBack={() => handleNavigate("Dashboard")} />
-        ) : (
+        )}
+
+        {visitedViews.includes("Planner") && (
+          <div className={currentView === "Planner" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            <Planner onBack={() => handleNavigate("Dashboard")} />
+          </div>
+        )}
+
+        {visitedViews.includes("Academic") && (
+          <div className={currentView === "Academic" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            {isCustomizingSyllabus ? (
+              <CustomizeSyllabusView onBack={() => setIsCustomizingSyllabus(false)} />
+            ) : selectedSubjectId ? (
+              <SyllabusView subjectId={selectedSubjectId} onBack={() => setSelectedSubjectId(null)} />
+            ) : (
+              <AcademicHub 
+                onBack={() => handleNavigate("Dashboard")} 
+                onSubjectClick={setSelectedSubjectId} 
+                onStudyNow={handleStudyNow}
+                onCustomizeSyllabus={() => setIsCustomizingSyllabus(true)}
+                onNavigate={handleNavigate}
+              />
+            )}
+          </div>
+        )}
+
+        {visitedViews.includes("Health") && (
+          <div className={currentView === "Health" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            <HealthHub onBack={() => handleNavigate("Dashboard")} onNavigate={handleNavigate} />
+          </div>
+        )}
+
+        {visitedViews.includes("Community") && (
+          <div className={currentView === "Community" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            <ErrorBoundary>
+              <CommunityView onBack={() => handleNavigate("Dashboard")} onNavigate={handleNavigate} />
+            </ErrorBoundary>
+          </div>
+        )}
+
+        {visitedViews.includes("Reports") && (
+          <div className={currentView === "Reports" ? "flex-1 flex flex-col min-w-0 min-h-0" : "hidden"}>
+            <ReportsView onBack={() => handleNavigate("Dashboard")} />
+          </div>
+        )}
+
+        {!["Dashboard", "Detox", "Personal", "Notifications", "Planner", "Academic", "Health", "Community", "Reports"].includes(currentView) && (
           <>
             <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-0">
               <Header onNavigate={handleNavigate} onShowBadges={() => setShowBadges(true)} />
@@ -280,6 +320,64 @@ function RootRedirect() {
   return <Navigate to="/public/dashboard" replace />;
 }
 
+function AppSplashCoordinator({
+  showOpeningSplash,
+  onComplete,
+}: {
+  showOpeningSplash: boolean;
+  onComplete: () => void;
+}) {
+  const { user, profile, isAuthReady, isDataLoading } = useApp();
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [preloadProgress, setPreloadProgress] = useState(0);
+  const [preloadLabel, setPreloadLabel] = useState("Loading assets");
+
+  useEffect(() => {
+    let active = true;
+    runAppPreload({
+      profileAvatarUrl: profile?.avatarUrl,
+      onProgress: (state) => {
+        if (!active) return;
+        setPreloadProgress(state.progress);
+        setPreloadLabel(state.label);
+        if (state.ready) setAssetsReady(true);
+      },
+    }).finally(() => {
+      if (active) setAssetsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Warm user's avatar as soon as profile loads after auth check
+  useEffect(() => {
+    if (profile?.avatarUrl) {
+      preloadImageUrl(profile.avatarUrl);
+    }
+  }, [profile?.avatarUrl]);
+
+  const dataReady = isAuthReady && (!user || !isDataLoading);
+  const preloadReady = assetsReady && dataReady;
+  const combinedProgress = Math.min(
+    100,
+    Math.round(preloadProgress * 0.8 + (dataReady ? 20 : 0))
+  );
+
+  if (!showOpeningSplash) return null;
+
+  return (
+    <AppOpeningSplash
+      onComplete={onComplete}
+      videoSrc="/opening.mp4"
+      preloadReady={preloadReady}
+      preloadProgress={combinedProgress}
+      preloadLabel={!assetsReady ? preloadLabel : "Syncing profile & dashboard"}
+      maxHoldMs={4000}
+    />
+  );
+}
+
 export default function App() {
   // Opening splash plays every time the app is opened / reloaded
   const [showOpeningSplash, setShowOpeningSplash] = useState(true);
@@ -287,12 +385,10 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
-        {showOpeningSplash && (
-          <AppOpeningSplash 
-            onComplete={() => setShowOpeningSplash(false)}
-            videoSrc="/opening.mp4"
-          />
-        )}
+        <AppSplashCoordinator
+          showOpeningSplash={showOpeningSplash}
+          onComplete={() => setShowOpeningSplash(false)}
+        />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RootRedirect />} />

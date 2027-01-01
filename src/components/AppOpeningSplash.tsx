@@ -5,20 +5,50 @@ import { Flame } from "lucide-react";
 interface AppOpeningSplashProps {
   onComplete: () => void;
   videoSrc?: string;
+  preloadReady?: boolean;
+  preloadProgress?: number;
+  preloadLabel?: string;
+  maxHoldMs?: number;
 }
 
 export const AppOpeningSplash: React.FC<AppOpeningSplashProps> = ({
   onComplete,
-  videoSrc = "/opening.mp4"
+  videoSrc = "/opening.mp4",
+  preloadReady = true,
+  preloadProgress = 100,
+  preloadLabel = "Preparing workspace",
+  maxHoldMs = 4000,
 }) => {
   const [videoError, setVideoError] = useState(false);
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<"emerge" | "glitch" | "loading" | "complete">("emerge");
+  const [introFinished, setIntroFinished] = useState(false);
+  const [holdExpired, setHoldExpired] = useState(false);
   const onCompleteRef = useRef(onComplete);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
+
+  const exitSplashNow = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    onCompleteRef.current();
+  };
+
+  // Hold briefly after intro finishes until preload completes or maxHoldMs safety timeout hits
+  useEffect(() => {
+    if (!introFinished) return;
+    if (preloadReady || holdExpired) {
+      exitSplashNow();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setHoldExpired(true);
+    }, maxHoldMs);
+    return () => clearTimeout(timer);
+  }, [introFinished, preloadReady, holdExpired, maxHoldMs]);
 
   useEffect(() => {
     if (videoError || !videoSrc) {
@@ -45,8 +75,8 @@ export const AppOpeningSplash: React.FC<AppOpeningSplashProps> = ({
           clearInterval(interval);
           setPhase("complete");
           setTimeout(() => {
-            onCompleteRef.current();
-          }, 500);
+            setIntroFinished(true);
+          }, 300);
         }
       }, 80);
 
@@ -76,14 +106,28 @@ export const AppOpeningSplash: React.FC<AppOpeningSplashProps> = ({
               muted
               playsInline
               preload="auto"
-              onEnded={() => onComplete()}
+              onEnded={() => setIntroFinished(true)}
               onError={() => {
                 setVideoError(true);
               }}
               className="w-full h-full object-contain max-w-full max-h-full"
             />
+            {introFinished && !preloadReady && (
+              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-60 sm:w-72 flex flex-col items-center gap-2 z-50 px-4">
+                <div className="flex items-center justify-between w-full text-[10px] font-mono text-white/60">
+                  <span className="truncate">{preloadLabel}</span>
+                  <span className="tabular-nums text-[#39FF14] font-bold">{preloadProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#39FF14] transition-transform duration-150 origin-left"
+                    style={{ transform: `scaleX(${Math.max(0.06, preloadProgress / 100)})` }}
+                  />
+                </div>
+              </div>
+            )}
             <button
-              onClick={onComplete}
+              onClick={exitSplashNow}
               className="absolute bottom-6 right-6 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono font-medium text-white/40 hover:text-white transition-all cursor-pointer z-50 backdrop-blur-md"
             >
               Skip Intro
@@ -234,7 +278,7 @@ export const AppOpeningSplash: React.FC<AppOpeningSplashProps> = ({
 
             {/* Quick Skip Button in Corner */}
             <button
-              onClick={onComplete}
+              onClick={exitSplashNow}
               className="absolute top-6 right-6 sm:bottom-6 sm:top-auto px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-medium text-white/40 hover:text-white transition-all cursor-pointer z-50 backdrop-blur-md"
             >
               Skip

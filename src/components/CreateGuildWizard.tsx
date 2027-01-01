@@ -397,7 +397,7 @@ export function CreateGuildWizard({
                         <span className="text-xs font-medium text-white/55 block mb-2">
                           Crest Icon
                         </span>
-                        <div className="grid grid-cols-6 gap-2">
+                        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                           {GUILD_EMBLEM_ICONS.map((item) => {
                             const selected = previewEmblem.icon === item.id;
                             return (
@@ -408,7 +408,7 @@ export function CreateGuildWizard({
                                 title={item.label}
                                 aria-label={`Select ${item.label} icon`}
                                 className={cn(
-                                  "p-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer",
+                                  "p-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer",
                                   selected
                                     ? "bg-[#39FF14]/10 border-[#39FF14]/60"
                                     : "bg-white/[0.02] border-white/[0.07] hover:border-white/20"
@@ -420,10 +420,10 @@ export function CreateGuildWizard({
                                     icon: item.id,
                                     shape: "rounded",
                                   }}
-                                  size="sm"
+                                  size="md"
                                   showGlow={false}
                                 />
-                                <span className="text-[10px] text-white/55 truncate max-w-full">
+                                <span className="text-[10px] text-white/65 truncate max-w-full">
                                   {item.label}
                                 </span>
                               </button>

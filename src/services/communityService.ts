@@ -103,7 +103,7 @@ export interface GuildMemberDesk {
 export type GuildEmblemShape = "rounded" | "hexagon" | "circle" | "shield";
 
 export interface GuildEmblem {
-  icon: "swords" | "dragon" | "shield" | "crown" | "phoenix" | "flame" | "atom" | "caduceus" | "cross" | "skull" | "wolf" | "lion" | "lightning" | "zap";
+  icon: "swords" | "dragon" | "shield" | "crown" | "phoenix" | "flame" | "atom" | "caduceus" | "cross" | "skull" | "wolf" | "lion" | "lightning" | "zap" | "titan" | "panther";
   bgGradient: string;
   glowColor: string;
   borderColor: string;
@@ -117,17 +117,17 @@ export interface GuildStudySchedule {
 }
 
 export const GUILD_EMBLEM_ICONS: { id: GuildEmblem["icon"]; label: string }[] = [
-  { id: "shield", label: "Shield" },
-  { id: "swords", label: "Swords" },
-  { id: "dragon", label: "Dragon" },
-  { id: "crown", label: "Crown" },
   { id: "phoenix", label: "Phoenix" },
-  { id: "flame", label: "Flame" },
-  { id: "atom", label: "Atom" },
-  { id: "caduceus", label: "Caduceus" },
-  { id: "skull", label: "Skull" },
+  { id: "dragon", label: "Dragon" },
   { id: "wolf", label: "Wolf" },
   { id: "lion", label: "Lion" },
+  { id: "titan", label: "Titan" },
+  { id: "panther", label: "Panther" },
+  { id: "shield", label: "Spartan" },
+  { id: "swords", label: "Blades" },
+  { id: "crown", label: "Monarch" },
+  { id: "atom", label: "Atom" },
+  { id: "caduceus", label: "Medic" },
   { id: "lightning", label: "Bolt" },
 ];
 
@@ -219,22 +219,22 @@ export function generateGuildEmblem(name: string, category: string = "General", 
   }
   const positiveHash = Math.abs(hash);
 
-  // Category-specific iconic bias
-  let icon: GuildEmblem["icon"] = "shield";
+  // Category-specific iconic bias favoring bold esports mascot crests
+  let icon: GuildEmblem["icon"] = "titan";
   if (category === "Engineering") {
-    const engIcons: GuildEmblem["icon"][] = ["atom", "lightning", "swords", "shield"];
+    const engIcons: GuildEmblem["icon"][] = ["titan", "wolf", "dragon", "phoenix"];
     icon = engIcons[positiveHash % engIcons.length];
   } else if (category === "Medical") {
-    const medIcons: GuildEmblem["icon"][] = ["caduceus", "cross", "crown", "shield"];
+    const medIcons: GuildEmblem["icon"][] = ["phoenix", "lion", "caduceus", "wolf"];
     icon = medIcons[positiveHash % medIcons.length];
   } else if (category === "HSC") {
-    const hscIcons: GuildEmblem["icon"][] = ["skull", "phoenix", "dragon", "flame"];
+    const hscIcons: GuildEmblem["icon"][] = ["dragon", "panther", "phoenix", "wolf"];
     icon = hscIcons[positiveHash % hscIcons.length];
   } else if (category === "Varsity") {
-    const varIcons: GuildEmblem["icon"][] = ["crown", "wolf", "dragon", "swords"];
+    const varIcons: GuildEmblem["icon"][] = ["lion", "titan", "panther", "dragon"];
     icon = varIcons[positiveHash % varIcons.length];
   } else {
-    const allIcons: GuildEmblem["icon"][] = ["dragon", "swords", "crown", "phoenix", "shield", "wolf", "skull", "atom", "lightning"];
+    const allIcons: GuildEmblem["icon"][] = ["phoenix", "dragon", "wolf", "lion", "titan", "panther"];
     icon = allIcons[positiveHash % allIcons.length];
   }
 
