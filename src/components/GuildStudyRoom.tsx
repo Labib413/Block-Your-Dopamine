@@ -41,7 +41,8 @@ import {
   ChevronDown,
   ChevronUp,
   Trash2,
-  Loader2
+  Loader2,
+  LogOut
 } from "lucide-react";
 import { GlassCard } from "./GlassCard";
 import { useApp } from "../context/AppContext";
@@ -187,7 +188,7 @@ interface GuildStudyRoomProps {
   guild: GuildData;
   initialTab?: "Room" | "Leaderboard" | "CheerWall" | "Management";
   onBack: () => void;
-  onToggleJoin: (guildId: string) => void;
+  onToggleJoin: (guildId: string) => Promise<void> | void;
   onDeleteGuild?: (guildId: string) => Promise<void> | void;
 }
 
@@ -271,6 +272,8 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
   const [selectedDesk, setSelectedDesk] = useState<GuildMemberDesk | null>(null);
   const [isConfirmingDeleteGuild, setIsConfirmingDeleteGuild] = useState(false);
   const [isDeletingGuild, setIsDeletingGuild] = useState(false);
+  const [isConfirmingLeaveGuild, setIsConfirmingLeaveGuild] = useState(false);
+  const [isLeavingGuild, setIsLeavingGuild] = useState(false);
   const [floatingCheers, setFloatingCheers] = useState<{ id: number; deskId: string; emoji: string }[]>([]);
   const [ambientAudio, setAmbientAudio] = useState(false);
   const [ambientSoundType, setAmbientSoundType] = useState<"Rain" | "Library" | "WhiteNoise" | "Cafe">("Rain");
@@ -328,6 +331,22 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
     } finally {
       setIsDeletingGuild(false);
       setIsConfirmingDeleteGuild(false);
+    }
+  };
+
+  const handleConfirmLeaveGuild = async () => {
+    setIsLeavingGuild(true);
+    try {
+      await onToggleJoin(guild.id);
+      setIsConfirmingLeaveGuild(false);
+      setActionNotice(`You left [${guild.tag}] ${guild.name}.`);
+      setTimeout(() => setActionNotice(null), 3500);
+    } catch (err) {
+      console.error("[GuildStudyRoom] Failed to leave guild:", err);
+      setActionNotice("Failed to leave guild. Please try again.");
+      setTimeout(() => setActionNotice(null), 3500);
+    } finally {
+      setIsLeavingGuild(false);
     }
   };
 
@@ -707,15 +726,29 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
 
           {/* Join / Leave Guild Toggle */}
           <button
-            onClick={() => onToggleJoin(guild.id)}
+            type="button"
+            onClick={() => {
+              if (guild.joined) {
+                setIsConfirmingLeaveGuild(true);
+              } else {
+                onToggleJoin(guild.id);
+              }
+            }}
             className={cn(
-              "px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors",
+              "px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors flex items-center gap-2 cursor-pointer",
               guild.joined
-                ? "bg-white/5 border-white/10 text-white/60 hover:text-red-400 hover:border-red-500/30"
-                : "bg-[#39FF14]/10 border-[#39FF14]/30 text-[#39FF14]"
+                ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20 hover:border-red-500/50"
+                : "bg-[#39FF14]/10 border-[#39FF14]/30 text-[#39FF14] hover:bg-[#39FF14]/20"
             )}
           >
-            {guild.joined ? "Guild Member ✓" : "Join Guild"}
+            {guild.joined ? (
+              <>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Leave Guild</span>
+              </>
+            ) : (
+              <span>Join Guild</span>
+            )}
           </button>
         </div>
       </div>
@@ -1877,6 +1910,116 @@ export function GuildStudyRoom({ guild, initialTab, onBack, onToggleJoin, onDele
           </div>
         )}
       </AnimatePresence>
+
+      {/* Leave Guild Confirmation Warning Modal */}
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isConfirmingLeaveGuild && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+              onClick={() => !isLeavingGuild && setIsConfirmingLeaveGuild(false)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                className="w-full max-w-md bg-[#0d0d0d] border border-red-500/35 rounded-3xl p-6 space-y-5 shadow-[0_0_50px_rgba(239,68,68,0.2)] relative"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  disabled={isLeavingGuild}
+                  onClick={() => setIsConfirmingLeaveGuild(false)}
+                  className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shadow-[0_0_20px_rgba(239,68,68,0.2)] shrink-0">
+                    <AlertTriangle className="w-6 h-6 text-red-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white tracking-tight">Leave Guild?</h3>
+                    <span className="text-[11px] text-red-400/80 font-mono uppercase tracking-wider font-semibold">
+                      Membership Warning
+                    </span>
+                  </div>
+                </div>
+
+                {isMeLeader ? (
+                  <p className="text-xs text-white/70 leading-relaxed font-sans">
+                    You are the Commander of <span className="text-white font-bold">[{guild.tag}] {guild.name}</span>. Leaders cannot leave directly without disbanding the guild from Management HQ.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5 text-xs text-white/70 leading-relaxed font-sans">
+                    <p>
+                      Are you sure you want to leave <span className="text-white font-bold">[{guild.tag}] {guild.name}</span>?
+                    </p>
+                    <div className="p-3.5 rounded-2xl bg-black/40 border border-white/5 space-y-2 text-[11px] text-white/60">
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
+                        <span>Your study desk will be removed from this guild room immediately.</span>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
+                        <span>You will lose your guild rank, perks, and Cheer Wall access until you rejoin.</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={isLeavingGuild}
+                    onClick={() => setIsConfirmingLeaveGuild(false)}
+                    className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-white/10 disabled:opacity-40 cursor-pointer"
+                  >
+                    Stay
+                  </button>
+                  {isMeLeader ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsConfirmingLeaveGuild(false);
+                        setActiveTab("Management");
+                      }}
+                      className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>Open Management</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isLeavingGuild}
+                      onClick={handleConfirmLeaveGuild}
+                      className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(239,68,68,0.3)] flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isLeavingGuild ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Leaving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Leave Guild</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Floating Bottom-Center Notification Toast */}
       {typeof document !== "undefined" && actionNotice && createPortal(
