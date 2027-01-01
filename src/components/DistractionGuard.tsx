@@ -992,14 +992,13 @@ export function DistractionGuard() {
                 );
                 return;
               }
-              const prevMode = depexMode;
+              if (!depexMode) {
+                setShowConfirmDepex(true);
+                return;
+              }
               const allowed = await toggleDepexMode();
               if (allowed) {
-                if (!prevMode) {
-                  setSuccessMessage("DEPEX Mode activated.");
-                } else {
-                  setSuccessMessage("DEPEX Mode deactivated.");
-                }
+                setSuccessMessage("DEPEX Mode deactivated.");
               } else {
                 setErrorMessage(
                   `DEPEX Mode is locked! Cannot turn off until Engage Guard timer finishes (${depexRemainingMinutes}m left).`
@@ -1040,7 +1039,7 @@ export function DistractionGuard() {
               animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }}
               exit={{ opacity: 0, y: 24, x: "-50%", scale: 0.94 }}
               transition={{ type: "spring", stiffness: 450, damping: 28 }}
-              className="fixed bottom-8 left-1/2 z-[99999] pointer-events-auto px-4 py-3 rounded-2xl bg-[#0c0e12]/95 backdrop-blur-2xl border border-emerald-500/35 text-white text-xs flex items-center justify-between gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(16,185,129,0.2)] max-w-md w-[calc(100%-2rem)] sm:w-auto"
+              className="fixed bottom-20 md:bottom-8 left-1/2 z-[99999] pointer-events-auto px-4 py-3 rounded-2xl bg-[#0c0e12]/95 backdrop-blur-2xl border border-emerald-500/35 text-white text-xs flex items-center justify-between gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(16,185,129,0.2)] max-w-md w-[calc(100%-2rem)] sm:w-auto"
             >
               <div className="flex items-center gap-2.5 truncate">
                 <div className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
@@ -1065,7 +1064,7 @@ export function DistractionGuard() {
               animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }}
               exit={{ opacity: 0, y: 24, x: "-50%", scale: 0.94 }}
               transition={{ type: "spring", stiffness: 450, damping: 28 }}
-              className="fixed bottom-8 left-1/2 z-[99999] pointer-events-auto px-4 py-3 rounded-2xl bg-[#0c0e12]/95 backdrop-blur-2xl border border-red-500/35 text-white text-xs flex items-center justify-between gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(239,68,68,0.2)] max-w-md w-[calc(100%-2rem)] sm:w-auto"
+              className="fixed bottom-20 md:bottom-8 left-1/2 z-[99999] pointer-events-auto px-4 py-3 rounded-2xl bg-[#0c0e12]/95 backdrop-blur-2xl border border-red-500/35 text-white text-xs flex items-center justify-between gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(239,68,68,0.2)] max-w-md w-[calc(100%-2rem)] sm:w-auto"
             >
               <div className="flex items-center gap-2.5 truncate">
                 <div className="w-6 h-6 rounded-lg bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
@@ -1544,7 +1543,14 @@ export function DistractionGuard() {
                     </button>
                     <button 
                       onClick={async () => {
-                        await toggleDepexMode();
+                        if (!depexMode) {
+                          const allowed = await toggleDepexMode();
+                          if (!allowed) {
+                            setShowConfirmDepex(false);
+                            setErrorMessage("Could not activate DEPEX Mode right now.");
+                            return;
+                          }
+                        }
                         const activeOwnerUid = auth.currentUser?.uid || ownerUid;
 
                         // If targets are already running an active timer, bind DEPEX lock immediately in Firebase
@@ -1554,6 +1560,7 @@ export function DistractionGuard() {
                           return !isNaN(exp) && exp > Date.now() ? Math.max(maxMs, exp) : maxMs;
                         }, 0);
 
+                        let lockSyncFailed = false;
                         if (activeOwnerUid && maxActiveMs > Date.now()) {
                           const maxIso = new Date(maxActiveMs).toISOString();
                           const nowIso = new Date().toISOString();
@@ -1562,7 +1569,7 @@ export function DistractionGuard() {
                             blockedTargets.forEach((t) => {
                               const exp = t.lockedUntil ? new Date(t.lockedUntil).getTime() : 0;
                               if (t.isActive && exp > Date.now()) {
-                                const payload = {
+                                const payload: Record<string, unknown> = {
                                   userId: activeOwnerUid,
                                   targetName: t.targetName,
                                   type: t.type || "website",
@@ -1573,6 +1580,15 @@ export function DistractionGuard() {
                                   depexLocked: true,
                                   createdAt: t.createdAt || nowIso
                                 };
+                                if (typeof t.displayLabel === "string" && t.displayLabel.length > 0) {
+                                  payload.displayLabel = t.displayLabel;
+                                }
+                                if (typeof t.nativeIdentifier === "string" && t.nativeIdentifier.length > 0) {
+                                  payload.nativeIdentifier = t.nativeIdentifier;
+                                }
+                                if (Array.isArray(t.platformScope) && t.platformScope.length > 0) {
+                                  payload.platformScope = t.platformScope;
+                                }
                                 batch.set(doc(db, "users", activeOwnerUid, "blocked_targets", t.id), payload);
                                 batch.set(doc(db, "blocked_targets", getExtensionSyncDocId(activeOwnerUid, t.targetName)), payload);
                               }
@@ -1588,6 +1604,7 @@ export function DistractionGuard() {
                             await batch.commit();
                             await lockDepexTimer(maxIso);
                           } catch (err) {
+                            lockSyncFailed = true;
                             console.warn("[DistractionGuard] Confirm Depex active lock sync warning:", err);
                           }
                         }
@@ -1600,6 +1617,11 @@ export function DistractionGuard() {
                           });
                         }
                         setShowConfirmDepex(false);
+                        if (lockSyncFailed) {
+                          setErrorMessage("DEPEX Mode enabled, but failed to lock active timers.");
+                        } else {
+                          setSuccessMessage("DEPEX Mode activated.");
+                        }
                       }}
                       className="px-5 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-500 transition-all shadow-[0_0_15px_rgba(220,38,38,0.3)] active:scale-95 cursor-pointer"
                     >
