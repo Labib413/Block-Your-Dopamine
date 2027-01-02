@@ -7,21 +7,7 @@ import {
   CommunityMember,
 } from './communityService';
 
-import phoenixCrest from '../assets/images/guild_crest_phoenix_1798816431802_transparent.png';
-import dragonCrest from '../assets/images/guild_crest_dragon_1798816434146_transparent.png';
-import wolfCrest from '../assets/images/guild_crest_wolf_1798816432835_transparent.png';
-import lionCrest from '../assets/images/guild_crest_lion_1798816434017_transparent.png';
-import titanCrest from '../assets/images/guild_crest_titan_1798816434080_transparent.png';
-import pantherCrest from '../assets/images/guild_crest_panther_1798816433698_transparent.png';
-
 const STATIC_ASSET_URLS: string[] = [
-  // Transparent esports mascot guild crests
-  phoenixCrest,
-  dragonCrest,
-  wolfCrest,
-  lionCrest,
-  titanCrest,
-  pantherCrest,
   // Rank emblem, study desk SVGs & pioneer badge
   '/assets/aistudio/01-Horned_Skull_Hexagon_Emblem__1_-removebg-preview_2a7a81c1.svg',
   '/assets/aistudio/Monochrome_Study_Desk_Icon__1_-removebg-preview__1__e785f805.svg',

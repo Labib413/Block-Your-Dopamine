@@ -461,7 +461,7 @@ export function CreateGuildWizard({
 
                         <div>
                           <span className="text-xs font-medium text-white/55 block mb-2">
-                            Accent Color
+                            Crest Color
                           </span>
                           <div className="flex items-center gap-2 flex-wrap pt-1">
                             {EMBLEM_PALETTES.map((palette) => {
@@ -495,6 +495,41 @@ export function CreateGuildWizard({
                                 </button>
                               );
                             })}
+                            <label
+                              title="Pick custom crest color"
+                              aria-label="Pick custom crest color"
+                              className={cn(
+                                "relative w-8 h-8 rounded-full border-2 flex items-center justify-center transition-transform cursor-pointer overflow-hidden",
+                                !EMBLEM_PALETTES.some(
+                                  (p) =>
+                                    p.glowColor.toLowerCase() ===
+                                    previewEmblem.glowColor.toLowerCase()
+                                )
+                                  ? "scale-110 border-white"
+                                  : "border-white/25 hover:scale-105"
+                              )}
+                              style={{
+                                background:
+                                  "conic-gradient(#ff007f, #ff5500, #ffe600, #00ff66, #00f0ff, #8a2be2, #ff007f)",
+                              }}
+                            >
+                              <input
+                                type="color"
+                                value={previewEmblem.glowColor}
+                                onChange={(e) => {
+                                  const hex = e.target.value;
+                                  updateEmblem({
+                                    glowColor: hex,
+                                    borderColor: `${hex}66`,
+                                  });
+                                }}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                              />
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-black/60 shadow-inner"
+                                style={{ backgroundColor: previewEmblem.glowColor }}
+                              />
+                            </label>
                           </div>
                         </div>
                       </div>
